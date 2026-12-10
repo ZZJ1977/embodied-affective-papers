@@ -1,0 +1,221 @@
+{
+ "arm": "joint",
+ "clip_id": "user",
+ "hop_tokens": 25,
+ "hardware": "gen=NVIDIA GeForce RTX 4090 render=NVIDIA GeForce RTX 4090",
+ "checkpoint": "/dev/shm/hts2_repro/javis/pretrained_models/JAVIS",
+ "prompt_kind": "persona_en",
+ "cap_terminated": null,
+ "media_s": 15.8,
+ "media_audio_s": 15.8,
+ "media_video_s": 15.8,
+ "wall_s": 6.3747,
+ "rtf": 0.4035,
+ "first_audio_s": 0.8667,
+ "first_video_s": 0.9116,
+ "first_av_s": 0.9116,
+ "stalls": 0,
+ "n_deadlines": 32,
+ "stall_free": true,
+ "worst_slack_s": 0.0,
+ "packets": [
+  {
+   "stream": "audio",
+   "media_start_s": 0.0,
+   "media_end_s": 0.84,
+   "wall_s": 0.8667
+  },
+  {
+   "stream": "audio",
+   "media_start_s": 0.84,
+   "media_end_s": 1.84,
+   "wall_s": 1.1741
+  },
+  {
+   "stream": "audio",
+   "media_start_s": 1.84,
+   "media_end_s": 2.84,
+   "wall_s": 1.4901
+  },
+  {
+   "stream": "audio",
+   "media_start_s": 2.84,
+   "media_end_s": 3.84,
+   "wall_s": 1.81
+  },
+  {
+   "stream": "audio",
+   "media_start_s": 3.84,
+   "media_end_s": 4.84,
+   "wall_s": 2.1365
+  },
+  {
+   "stream": "audio",
+   "media_start_s": 4.84,
+   "media_end_s": 5.84,
+   "wall_s": 2.4864
+  },
+  {
+   "stream": "audio",
+   "media_start_s": 5.84,
+   "media_end_s": 6.84,
+   "wall_s": 2.8458
+  },
+  {
+   "stream": "audio",
+   "media_start_s": 6.84,
+   "media_end_s": 7.84,
+   "wall_s": 3.2126
+  },
+  {
+   "stream": "audio",
+   "media_start_s": 7.84,
+   "media_end_s": 8.84,
+   "wall_s": 3.5902
+  },
+  {
+   "stream": "audio",
+   "media_start_s": 8.84,
+   "media_end_s": 9.84,
+   "wall_s": 3.9698
+  },
+  {
+   "stream": "audio",
+   "media_start_s": 9.84,
+   "media_end_s": 10.84,
+   "wall_s": 4.4801
+  },
+  {
+   "stream": "audio",
+   "media_start_s": 10.84,
+   "media_end_s": 11.84,
+   "wall_s": 4.8786
+  },
+  {
+   "stream": "audio",
+   "media_start_s": 11.84,
+   "media_end_s": 12.84,
+   "wall_s": 5.2785
+  },
+  {
+   "stream": "audio",
+   "media_start_s": 12.84,
+   "media_end_s": 13.84,
+   "wall_s": 5.7778
+  },
+  {
+   "stream": "audio",
+   "media_start_s": 13.84,
+   "media_end_s": 14.84,
+   "wall_s": 6.0594
+  },
+  {
+   "stream": "audio",
+   "media_start_s": 14.84,
+   "media_end_s": 15.8,
+   "wall_s": 6.3747
+  },
+  {
+   "stream": "video",
+   "media_start_s": 0.0,
+   "media_end_s": 1.0,
+   "wall_s": 0.9116
+  },
+  {
+   "stream": "video",
+   "media_start_s": 1.0,
+   "media_end_s": 2.0,
+   "wall_s": 1.2504
+  },
+  {
+   "stream": "video",
+   "media_start_s": 2.0,
+   "media_end_s": 3.0,
+   "wall_s": 1.5766
+  },
+  {
+   "stream": "video",
+   "media_start_s": 3.0,
+   "media_end_s": 4.0,
+   "wall_s": 1.8926
+  },
+  {
+   "stream": "video",
+   "media_start_s": 4.0,
+   "media_end_s": 5.0,
+   "wall_s": 2.2247
+  },
+  {
+   "stream": "video",
+   "media_start_s": 5.0,
+   "media_end_s": 6.0,
+   "wall_s": 2.5676
+  },
+  {
+   "stream": "video",
+   "media_start_s": 6.0,
+   "media_end_s": 7.0,
+   "wall_s": 2.9117
+  },
+  {
+   "stream": "video",
+   "media_start_s": 7.0,
+   "media_end_s": 8.0,
+   "wall_s": 3.2695
+  },
+  {
+   "stream": "video",
+   "media_start_s": 8.0,
+   "media_end_s": 9.0,
+   "wall_s": 3.6268
+  },
+  {
+   "stream": "video",
+   "media_start_s": 9.0,
+   "media_end_s": 10.0,
+   "wall_s": 3.9717
+  },
+  {
+   "stream": "video",
+   "media_start_s": 10.0,
+   "media_end_s": 11.0,
+   "wall_s": 4.3349
+  },
+  {
+   "stream": "video",
+   "media_start_s": 11.0,
+   "media_end_s": 12.0,
+   "wall_s": 4.5845
+  },
+  {
+   "stream": "video",
+   "media_start_s": 12.0,
+   "media_end_s": 13.0,
+   "wall_s": 4.9337
+  },
+  {
+   "stream": "video",
+   "media_start_s": 13.0,
+   "media_end_s": 14.0,
+   "wall_s": 5.2792
+  },
+  {
+   "stream": "video",
+   "media_start_s": 14.0,
+   "media_end_s": 15.0,
+   "wall_s": 5.634
+  },
+  {
+   "stream": "video",
+   "media_start_s": 15.0,
+   "media_end_s": 15.8,
+   "wall_s": 5.853
+  }
+ ],
+ "stage_s": {},
+ "load_s": {},
+ "text": "Oh sweetie, I’m so sorry you’re feeling this way. Rejection stings, even when you gave it your best. You’re not alone—keep going, and we’ll find the right fit together.",
+ "n_speech_tokens": 395,
+ "n_motion_frames": 395,
+ "generate_s": 4.565
+}

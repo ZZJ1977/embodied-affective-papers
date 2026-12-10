@@ -1,0 +1,62 @@
+2026-12-07 13:22:35.223 +08:00 | INFO     | utils.cosyvoice_detokenizer:get_audio_detokenizer:125 - cosyvoice cuda: True
+/dev/shm/hts2_repro/javis/venv/lib/python3.12/site-packages/lightning/fabric/__init__.py:41: pkg_resources is deprecated as an API. See https://setuptools.pypa.io/en/latest/pkg_resources.html. The pkg_resources package is slated for removal as early as 2025-11-30. Refrain from using this package or pin to Setuptools<81.
+2026-12-07 13:22:38,034 INFO input frame rate=25
+/dev/shm/hts2_repro/javis/venv/lib/python3.12/site-packages/torch/nn/utils/weight_norm.py:144: FutureWarning: `torch.nn.utils.weight_norm` is deprecated in favor of `torch.nn.utils.parametrizations.weight_norm`.
+  WeightNorm.apply(module, name, dim)
+[1;31m2026-12-07 13:22:40.472909128 [E:onnxruntime:Default, provider_bridge_ort.cc:1744 TryGetProviderInfo_CUDA] /onnxruntime_src/onnxruntime/core/session/provider_bridge_ort.cc:1426 onnxruntime::Provider& onnxruntime::ProviderLibrary::Get() [ONNXRuntimeError] : 1 : FAIL : Failed to load library libonnxruntime_providers_cuda.so with error: libcudnn.so.8: cannot open shared object file: No such file or directory
+[m
+[0;93m2026-12-07 13:22:40.472931407 [W:onnxruntime:Default, onnxruntime_pybind_state.cc:870 CreateExecutionProviderInstance] Failed to create CUDAExecutionProvider. Please reference https://onnxruntime.ai/docs/execution-providers/CUDA-ExecutionProvider.html#requirementsto ensure all dependencies are met.[m
+2026-12-07 13:22:41,645 DEBUG Starting new HTTPS connection (1): modelscope.cn:443
+2026-12-07 13:22:41,905 DEBUG https://modelscope.cn:443 "GET /openapi/v1/models/pengzhendong/wetext HTTP/1.1" 200 1401
+2026-12-07 13:22:41,909 DEBUG Starting new HTTPS connection (1): modelscope.cn:443
+2026-12-07 13:22:42,132 DEBUG https://modelscope.cn:443 "GET /api/v1/models/pengzhendong/wetext/repo/files?Revision=master&Recursive=True HTTP/1.1" 403 137
+2026-12-07 13:22:42,133 INFO no frontend is avaliable
+2026-12-07 13:22:45.215 +08:00 | INFO     | utils.cosyvoice_detokenizer:get_audio_detokenizer:129 - cosyvoice loaded
+/dev/shm/hts2_repro/javis/JAVIS/utils/cosyvoice_detokenizer.py:45: UserWarning: torchaudio._backend.utils.info has been deprecated. This deprecation is part of a large refactoring effort to transition TorchAudio into a maintenance phase. The decoding and encoding capabilities of PyTorch for both audio and video are being consolidated into TorchCodec. Please see https://github.com/pytorch/audio/issues/3902 for more information. It will be removed from the 2.9 release. 
+  info = torchaudio.info(prompt_wav)
+/dev/shm/hts2_repro/javis/venv/lib/python3.12/site-packages/torchaudio/_backend/ffmpeg.py:20: UserWarning: torio.io._streaming_media_decoder.StreamingMediaDecoder has been deprecated. This deprecation is part of a large refactoring effort to transition TorchAudio into a maintenance phase. The decoding and encoding capabilities of PyTorch for both audio and video are being consolidated into TorchCodec. Please see https://github.com/pytorch/audio/issues/3902 for more information. It will be removed from the 2.9 release. 
+  s = torchaudio.io.StreamReader(src, format, None, buffer_size)
+/dev/shm/hts2_repro/javis/venv/lib/python3.12/site-packages/torchaudio/_backend/ffmpeg.py:27: UserWarning: torchaudio._backend.common.AudioMetaData has been deprecated. This deprecation is part of a large refactoring effort to transition TorchAudio into a maintenance phase. The decoding and encoding capabilities of PyTorch for both audio and video are being consolidated into TorchCodec. Please see https://github.com/pytorch/audio/issues/3902 for more information. It will be removed from the 2.9 release. 
+  return AudioMetaData(
+/dev/shm/hts2_repro/javis/venv/lib/python3.12/site-packages/torchaudio/_backend/utils.py:213: UserWarning: In 2.9, this function's implementation will be changed to use torchaudio.load_with_torchcodec` under the hood. Some parameters like ``normalize``, ``format``, ``buffer_size``, and ``backend`` will be ignored. We recommend that you port your code to rely directly on TorchCodec's decoder instead: https://docs.pytorch.org/torchcodec/stable/generated/torchcodec.decoders.AudioDecoder.html#torchcodec.decoders.AudioDecoder.
+  warnings.warn(
+Loading checkpoint shards:   0%|          | 0/9 [00:00<?, ?it/s]Loading checkpoint shards:  11%|█         | 1/9 [00:00<00:05,  1.36it/s]Loading checkpoint shards:  22%|██▏       | 2/9 [00:01<00:05,  1.18it/s]Loading checkpoint shards:  33%|███▎      | 3/9 [00:02<00:05,  1.09it/s]Loading checkpoint shards:  44%|████▍     | 4/9 [00:03<00:04,  1.09it/s]Loading checkpoint shards:  56%|█████▌    | 5/9 [00:04<00:04,  1.01s/it]Loading checkpoint shards:  67%|██████▋   | 6/9 [00:05<00:02,  1.02it/s]Loading checkpoint shards:  78%|███████▊  | 7/9 [00:06<00:02,  1.01s/it]Loading checkpoint shards:  89%|████████▉ | 8/9 [00:07<00:01,  1.05s/it]Loading checkpoint shards: 100%|██████████| 9/9 [00:08<00:00,  1.25it/s]Loading checkpoint shards: 100%|██████████| 9/9 [00:08<00:00,  1.11it/s]
+/dev/shm/hts2_repro/javis/JAVIS/utils/../third_party/CosyVoice/cosyvoice/cli/model.py:426: FutureWarning: `torch.cuda.amp.autocast(args...)` is deprecated. Please use `torch.amp.autocast('cuda', args...)` instead.
+  with torch.cuda.amp.autocast(self.fp16):
+[warmup] done
+[packet] audio  0.00- 0.84 s ready at +0.87 s
+[packet] video  0.00- 1.00 s ready at +0.91 s
+[packet] audio  0.84- 1.84 s ready at +1.17 s
+[packet] video  1.00- 2.00 s ready at +1.25 s
+[packet] audio  1.84- 2.84 s ready at +1.49 s
+[packet] video  2.00- 3.00 s ready at +1.58 s
+[packet] audio  2.84- 3.84 s ready at +1.81 s
+[packet] video  3.00- 4.00 s ready at +1.89 s
+[packet] audio  3.84- 4.84 s ready at +2.14 s
+[packet] video  4.00- 5.00 s ready at +2.22 s
+[packet] audio  4.84- 5.84 s ready at +2.49 s
+[packet] video  5.00- 6.00 s ready at +2.57 s
+[packet] audio  5.84- 6.84 s ready at +2.85 s
+[packet] video  6.00- 7.00 s ready at +2.91 s
+[packet] audio  6.84- 7.84 s ready at +3.21 s
+[packet] video  7.00- 8.00 s ready at +3.27 s
+[packet] audio  7.84- 8.84 s ready at +3.59 s
+[packet] video  8.00- 9.00 s ready at +3.63 s
+[packet] audio  8.84- 9.84 s ready at +3.97 s
+[packet] video  9.00-10.00 s ready at +3.97 s
+[packet] video 10.00-11.00 s ready at +4.33 s
+[packet] audio  9.84-10.84 s ready at +4.48 s
+[packet] video 11.00-12.00 s ready at +4.58 s
+[packet] audio 10.84-11.84 s ready at +4.88 s
+[packet] video 12.00-13.00 s ready at +4.93 s
+[packet] audio 11.84-12.84 s ready at +5.28 s
+[packet] video 13.00-14.00 s ready at +5.28 s
+[packet] video 14.00-15.00 s ready at +5.63 s
+[packet] audio 12.84-13.84 s ready at +5.78 s
+[packet] video 15.00-15.80 s ready at +5.85 s
+[packet] audio 13.84-14.84 s ready at +6.06 s
+[packet] audio 14.84-15.80 s ready at +6.37 s
+[reply] Oh sweetie, I’m so sorry you’re feeling this way. Rejection stings, even when you gave it your best. You’re not alone—keep going, and we’ll find the right fit together.
+[joint] user  media 15.80s  wall 6.37s  RTF 0.4035  first-audio 0.87s  first-video 0.91s  first-AV 0.91s  stalls 0/32  worst-slack 0.0
+[done] /dev/shm/hts2_repro/javis/outputs/stream/user.mp4
+STREAM_WALL_S=66

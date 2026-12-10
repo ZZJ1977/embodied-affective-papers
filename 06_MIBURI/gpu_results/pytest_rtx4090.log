@@ -1,0 +1,41 @@
+============================= test session starts ==============================
+platform linux -- Python 3.12.8, pytest-9.2.0, pluggy-1.7.0 -- /dev/shm/hts2_repro/miburi/miniconda3/bin/python
+cachedir: .pytest_cache
+rootdir: /dev/shm/hts2_repro/miburi/repo
+configfile: pyproject.toml
+collecting ... collected 32 items
+
+miburi/modules/conv_test.py::test_conv1d[small conv1d test 1] PASSED     [  3%]
+miburi/modules/conv_test.py::test_conv1d[small conv1d test 2] PASSED     [  6%]
+miburi/modules/conv_test.py::test_conv1d[small conv1d test 3] PASSED     [  9%]
+miburi/modules/conv_test.py::test_conv1d[large conv1d test 1] PASSED     [ 12%]
+miburi/modules/conv_test.py::test_conv1d_streaming[small conv1d test 1] PASSED [ 15%]
+miburi/modules/conv_test.py::test_conv1d_streaming[small conv1d test 2] PASSED [ 18%]
+miburi/modules/conv_test.py::test_conv1d_streaming[small conv1d test 3] PASSED [ 21%]
+miburi/modules/conv_test.py::test_conv1d_streaming[large conv1d test 1] PASSED [ 25%]
+miburi/modules/conv_test.py::test_conv1d_transpose[small conv1d transpose test 1] PASSED [ 28%]
+miburi/modules/conv_test.py::test_conv1d_transpose[small conv1d transpose test 2] PASSED [ 31%]
+miburi/modules/conv_test.py::test_conv1d_transpose[small conv1d transpose test 3] PASSED [ 34%]
+miburi/modules/conv_test.py::test_conv1d_transpose[large conv1d transpose test 1] PASSED [ 37%]
+miburi/modules/conv_test.py::test_conv1d_transpose_streaming[small conv1d transpose test 1] PASSED [ 40%]
+miburi/modules/conv_test.py::test_conv1d_transpose_streaming[small conv1d transpose test 2] PASSED [ 43%]
+miburi/modules/conv_test.py::test_conv1d_transpose_streaming[small conv1d transpose test 3] PASSED [ 46%]
+miburi/modules/conv_test.py::test_conv1d_transpose_streaming[large conv1d transpose test 1] PASSED [ 50%]
+miburi/modules/seanet_test.py::test_resnet[small resnet test 1] PASSED   [ 53%]
+miburi/modules/seanet_test.py::test_resnet[small resnet test 2] PASSED   [ 56%]
+miburi/modules/seanet_test.py::test_resnet[small resnet test 3] PASSED   [ 59%]
+miburi/modules/seanet_test.py::test_resnet[large resnet test 1] PASSED   [ 62%]
+miburi/modules/seanet_test.py::test_resnet_streaming[small resnet test 1] PASSED [ 65%]
+miburi/modules/seanet_test.py::test_resnet_streaming[small resnet test 2] PASSED [ 68%]
+miburi/modules/seanet_test.py::test_resnet_streaming[small resnet test 3] PASSED [ 71%]
+miburi/modules/seanet_test.py::test_resnet_streaming[large resnet test 1] PASSED [ 75%]
+miburi/modules/seanet_test.py::test_nonstreaming_causal_decode[Tiny SEANet-length 1] PASSED [ 78%]
+miburi/modules/seanet_test.py::test_nonstreaming_causal_decode[Tiny SEANet-length 2] PASSED [ 81%]
+miburi/modules/seanet_test.py::test_nonstreaming_causal_decode[Tiny SEANet-length 10] PASSED [ 84%]
+miburi/modules/seanet_test.py::test_nonstreaming_causal_decode[Tiny SEANet-length 100] PASSED [ 87%]
+miburi/modules/seanet_test.py::test_nonstreaming_causal_decode[Large SEANet-length 1] PASSED [ 90%]
+miburi/modules/seanet_test.py::test_nonstreaming_causal_decode[Large SEANet-length 2] PASSED [ 93%]
+miburi/modules/seanet_test.py::test_nonstreaming_causal_decode[Large SEANet-length 10] PASSED [ 96%]
+miburi/modules/seanet_test.py::test_nonstreaming_causal_decode[Large SEANet-length 100] PASSED [100%]
+
+============================== 32 passed in 5.74s ==============================

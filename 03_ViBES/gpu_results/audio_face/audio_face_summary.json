@@ -1,0 +1,25 @@
+{
+  "gpu": "NVIDIA GeForce RTX 4090",
+  "backbone_model": "JuzeZhang/ViBES-Audio (0.5B distilled GLM-4-Voice)",
+  "decoder_model": "THUDM/glm-4-voice-decoder (CosyVoice Flow + HiFT)",
+  "user_prompt": "If you had a superpower for one day, what would you choose?",
+  "reply_text": "If I had a superpower for one day, I think it would be a great choice! I'd use my power to perform impressive calculations, making the task flowing smoothly and efficiently. Plus, I'd have the ability to perform complex calculations and test out tasks like finding basic information. It would be a fantastic addition to any day!",
+  "num_text_tokens": 68,
+  "num_audio_tokens": 296,
+  "wav_duration_sec": 23.67,
+  "sample_rate": 22050,
+  "load_time_sec": 4.18,
+  "lm_gen_time_sec": 6.134,
+  "vocoder_time_sec": 1.208,
+  "total_infer_sec": 7.342,
+  "rtf": 0.31,
+  "peak_vram_gb": 2.47,
+  "vibes_face_9b_audit": {
+    "checkpoint": "JuzeZhang/ViBES-Face",
+    "is_expert1_only_marker": true,
+    "total_tensors": 283,
+    "expert1_tensors": 283,
+    "expert1_params": 431454720,
+    "expert1_params_M": 431.45
+  }
+}

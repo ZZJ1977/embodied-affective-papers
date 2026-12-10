@@ -1,0 +1,41 @@
+{
+  "gpu": "NVIDIA GeForce RTX 4090",
+  "model": "JuzeZhang/ViBES-T2M (Qwen3-1.7B frozen + 0.27B MoME expert)",
+  "load_time_sec": 4.85,
+  "peak_vram_gb": 4.06,
+  "samples": [
+    {
+      "index": 0,
+      "caption": "a person walks forward, then squats down",
+      "num_codes": 25,
+      "num_frames": 100,
+      "duration_sec": 5.0,
+      "gen_time_sec": 2.174,
+      "rtf": 0.435,
+      "gif_ok": true,
+      "peak_vram_gb": 4.06
+    },
+    {
+      "index": 1,
+      "caption": "a person waves hello with their right hand",
+      "num_codes": 16,
+      "num_frames": 64,
+      "duration_sec": 3.2,
+      "gen_time_sec": 1.179,
+      "rtf": 0.368,
+      "gif_ok": true,
+      "peak_vram_gb": 4.06
+    },
+    {
+      "index": 2,
+      "caption": "the man runs backwards",
+      "num_codes": 21,
+      "num_frames": 84,
+      "duration_sec": 4.2,
+      "gen_time_sec": 1.516,
+      "rtf": 0.361,
+      "gif_ok": true,
+      "peak_vram_gb": 4.06
+    }
+  ]
+}

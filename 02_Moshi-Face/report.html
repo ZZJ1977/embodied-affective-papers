@@ -1,0 +1,1257 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Moshi-Face (arXiv:2606.21970) — 交互式精读与复现汇报</title>
+  <style>
+    :root {
+      --bg: #f4f6f9;
+      --surface: #ffffff;
+      --surface-2: #f8fafc;
+      --fg: #0f172a;
+      --muted: #64748b;
+      --border: #e2e8f0;
+      --border-strong: #cbd5e1;
+      --primary: #1e40af;
+      --primary-light: #3b82f6;
+      --primary-soft: #eff6ff;
+      --indigo: #4f46e5;
+      --indigo-soft: #eef2ff;
+      --ok: #15803d;
+      --ok-soft: #f0fdf4;
+      --warn: #b45309;
+      --warn-soft: #fffbeb;
+      --err: #b91c1c;
+      --err-soft: #fef2f2;
+      --chart-1: #2563eb;
+      --chart-2: #6366f1;
+      --chart-3: #0d9488;
+      --chart-4: #d97706;
+      --chart-5: #dc2626;
+      --chart-6: #64748b;
+      --radius: 8px;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "PingFang SC", "Hiragino Sans GB", "Noto Sans SC", sans-serif;
+    }
+    [data-theme="dark"] {
+      --bg: #0b1120;
+      --surface: #111827;
+      --surface-2: #1e293b;
+      --fg: #f1f5f9;
+      --muted: #94a3b8;
+      --border: #1e293b;
+      --border-strong: #334155;
+      --primary: #60a5fa;
+      --primary-light: #93c5fd;
+      --primary-soft: #172554;
+      --indigo: #818cf8;
+      --indigo-soft: #1e1b4b;
+      --ok: #4ade80;
+      --ok-soft: #052e16;
+      --warn: #fbbf24;
+      --warn-soft: #422006;
+      --err: #f87171;
+      --err-soft: #450a0a;
+      --chart-1: #60a5fa;
+      --chart-2: #818cf8;
+      --chart-3: #2dd4bf;
+      --chart-4: #fbbf24;
+      --chart-5: #f87171;
+      --chart-6: #94a3b8;
+    }
+
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--fg);
+      font-family: var(--sans);
+      font-size: 13.5px;
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Sticky Top Nav */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      background: color-mix(in srgb, var(--surface) 90%, transparent);
+      backdrop-filter: blur(8px);
+      border-bottom: 1px solid var(--border);
+    }
+    .topbar-inner {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 10px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 700;
+      font-size: 13.5px;
+      letter-spacing: -0.01em;
+    }
+    .brand-tag {
+      font-family: var(--mono);
+      font-size: 11px;
+      padding: 2px 7px;
+      border-radius: 4px;
+      background: var(--primary-soft);
+      color: var(--primary);
+      font-weight: 600;
+    }
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+    .nav-links a {
+      color: var(--muted);
+      text-decoration: none;
+      font-size: 12.5px;
+      font-weight: 500;
+      transition: color 0.15s;
+    }
+    .nav-links a:hover { color: var(--primary); }
+    .theme-btn {
+      border: 1px solid var(--border-strong);
+      background: var(--surface-2);
+      color: var(--fg);
+      border-radius: 6px;
+      padding: 5px 10px;
+      font-size: 12px;
+      font-family: var(--mono);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .theme-btn:hover { border-color: var(--primary); color: var(--primary); }
+
+    .container {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 24px 20px 64px;
+    }
+
+    /* Hero */
+    .hero {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 22px 24px;
+      margin-bottom: 18px;
+    }
+    .hero-top {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 12px;
+    }
+    .pill-row { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+    .pill {
+      font-family: var(--mono);
+      font-size: 11.5px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--muted);
+      font-weight: 500;
+    }
+    .pill-primary { background: var(--primary-soft); color: var(--primary); border-color: transparent; }
+    .pill-warn { background: var(--warn-soft); color: var(--warn); border-color: transparent; }
+    .pill-ok { background: var(--ok-soft); color: var(--ok); border-color: transparent; }
+    .pill-err { background: var(--err-soft); color: var(--err); border-color: transparent; }
+    h1 {
+      margin: 0 0 6px;
+      font-size: 22px;
+      line-height: 1.3;
+      letter-spacing: -0.02em;
+    }
+    .authors { font-size: 12.5px; color: var(--muted); }
+    .authors a { color: var(--primary); text-decoration: none; }
+
+    /* 4-col Equal KPI Strip */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 12px;
+      margin-bottom: 24px;
+    }
+    .kpi-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px 16px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+    .kpi-label {
+      font-size: 12px;
+      color: var(--muted);
+      font-weight: 500;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .kpi-val {
+      font-family: var(--mono);
+      font-variant-numeric: tabular-nums;
+      font-size: 26px;
+      font-weight: 700;
+      margin: 6px 0 4px;
+      letter-spacing: -0.03em;
+    }
+    .kpi-sub {
+      font-size: 11.5px;
+      color: var(--muted);
+      font-family: var(--mono);
+      font-variant-numeric: tabular-nums;
+    }
+    .c-primary { color: var(--primary); }
+    .c-ok { color: var(--ok); }
+    .c-warn { color: var(--warn); }
+    .c-err { color: var(--err); }
+
+    /* Section */
+    .section { margin-bottom: 26px; }
+    .sec-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      margin-bottom: 12px;
+      padding-bottom: 6px;
+      border-bottom: 1px solid var(--border);
+    }
+    .sec-head h2 {
+      margin: 0;
+      font-size: 16px;
+      letter-spacing: -0.01em;
+    }
+    .sec-note { font-size: 12px; color: var(--muted); }
+
+    /* Strict 2x2 Grid */
+    .grid-2x2 {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+    }
+    .point-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px 18px;
+    }
+    .point-head {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+    .num-badge {
+      font-family: var(--mono);
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 4px;
+      background: var(--primary-soft);
+      color: var(--primary);
+    }
+    .point-title { font-weight: 700; font-size: 14px; }
+    .point-list { margin: 0; padding-left: 16px; }
+    .point-list li { margin-bottom: 5px; font-size: 13px; }
+    .kw {
+      display: inline-block;
+      font-family: var(--mono);
+      font-size: 11.5px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      padding: 0 5px;
+      border-radius: 4px;
+      font-weight: 600;
+    }
+
+    /* Interactive Architecture */
+    .arch-wrap {
+      display: grid;
+      grid-template-columns: 1.55fr 1fr;
+      gap: 14px;
+      align-items: stretch;
+    }
+    .arch-canvas-card, .arch-inspector {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+    }
+    .arch-legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      font-size: 11.5px;
+      color: var(--muted);
+      margin-bottom: 10px;
+    }
+    .dot {
+      display: inline-block;
+      width: 9px;
+      height: 9px;
+      border-radius: 2px;
+      margin-right: 4px;
+      vertical-align: middle;
+    }
+    svg.arch-svg { width: 100%; height: auto; display: block; }
+    .svg-node { cursor: pointer; transition: opacity 0.15s; }
+    .svg-node rect.node-box { transition: stroke-width 0.15s, filter 0.15s; }
+    .svg-node:hover rect.node-box { stroke-width: 2.2; }
+    .svg-node.active rect.node-box { stroke-width: 2.5; }
+    .inspector-tag {
+      font-family: var(--mono);
+      font-size: 11px;
+      color: var(--primary);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+    .inspector-title { font-size: 15px; font-weight: 700; margin: 4px 0 10px; }
+    .inspector-kv {
+      display: grid;
+      gap: 8px;
+      font-size: 12.5px;
+    }
+    .kv-block {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 8px 10px;
+    }
+    .kv-label {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--muted);
+      margin-bottom: 2px;
+      text-transform: uppercase;
+    }
+    .formula {
+      font-family: var(--mono);
+      font-size: 12px;
+      color: var(--primary);
+      word-break: break-word;
+    }
+
+    /* Tabs & Charts */
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px 18px;
+    }
+    .tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 16px;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 10px;
+    }
+    .tab-btn {
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--muted);
+      padding: 6px 12px;
+      border-radius: 6px;
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .tab-btn.active {
+      background: var(--primary);
+      color: #ffffff;
+      border-color: var(--primary);
+    }
+    .tab-pane { display: none; }
+    .tab-pane.active { display: block; }
+
+    .sub-controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 12px;
+      align-items: center;
+    }
+    .chip {
+      font-size: 12px;
+      padding: 3px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--border-strong);
+      background: var(--surface-2);
+      color: var(--fg);
+      cursor: pointer;
+      font-family: var(--mono);
+    }
+    .chip.active {
+      background: var(--indigo-soft);
+      color: var(--indigo);
+      border-color: var(--indigo);
+      font-weight: 600;
+    }
+
+    /* Horizontal Bar Chart */
+    .chart-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 18px;
+    }
+    .chart-box {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 12px 14px;
+    }
+    .chart-title {
+      font-size: 12.5px;
+      font-weight: 700;
+      margin-bottom: 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .bar-row {
+      display: grid;
+      grid-template-columns: 165px 1fr 56px;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 7px;
+      font-size: 12px;
+    }
+    .bar-name {
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      color: var(--fg);
+    }
+    .bar-track {
+      height: 16px;
+      background: color-mix(in srgb, var(--border) 60%, transparent);
+      border-radius: 3px;
+      overflow: hidden;
+      position: relative;
+    }
+    .bar-fill {
+      height: 100%;
+      border-radius: 3px;
+      transition: width 0.25s ease;
+    }
+    .bar-num {
+      text-align: right;
+      font-family: var(--mono);
+      font-variant-numeric: tabular-nums;
+      font-weight: 600;
+      font-size: 12px;
+    }
+    .axis-ticks {
+      display: flex;
+      justify-content: space-between;
+      margin-left: 173px;
+      margin-right: 64px;
+      font-family: var(--mono);
+      font-size: 10.5px;
+      color: var(--muted);
+      border-top: 1px solid var(--border-strong);
+      padding-top: 3px;
+      margin-top: 4px;
+    }
+
+    /* Compact Table */
+    table.data-tbl {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12px;
+      margin-top: 12px;
+    }
+    table.data-tbl th, table.data-tbl td {
+      border: 1px solid var(--border);
+      padding: 6px 8px;
+      text-align: left;
+    }
+    table.data-tbl th { background: var(--surface-2); font-weight: 600; }
+    table.data-tbl td.num, table.data-tbl th.num {
+      text-align: right;
+      font-family: var(--mono);
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Status Matrix & Repro */
+    .status-matrix {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    .status-cell {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 10px 12px;
+    }
+    .status-cell .s-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-weight: 600;
+      font-size: 12.5px;
+      margin-bottom: 4px;
+    }
+    .status-cell .s-desc { font-size: 11.5px; color: var(--muted); }
+
+    .poc-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+    .poc-card {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 12px 14px;
+    }
+    .poc-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-weight: 700;
+      font-size: 12.5px;
+      margin-bottom: 8px;
+    }
+    .poc-metric {
+      font-family: var(--mono);
+      font-variant-numeric: tabular-nums;
+      font-size: 12px;
+      display: flex;
+      justify-content: space-between;
+      margin-bottom: 4px;
+    }
+    .micro-bar {
+      height: 6px;
+      background: var(--border);
+      border-radius: 3px;
+      overflow: hidden;
+      margin: 6px 0;
+    }
+    .micro-fill { height: 100%; border-radius: 3px; }
+
+    details.log-box {
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      background: var(--surface-2);
+      padding: 8px 12px;
+    }
+    details.log-box summary {
+      cursor: pointer;
+      font-weight: 600;
+      font-size: 12.5px;
+      color: var(--primary);
+      user-select: none;
+    }
+    details.log-box pre {
+      margin: 10px 0 2px;
+      padding: 10px 12px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      overflow-x: auto;
+      font-family: var(--mono);
+      font-size: 11.5px;
+      line-height: 1.5;
+    }
+
+    .callout {
+      border-left: 3px solid var(--warn);
+      background: var(--warn-soft);
+      padding: 9px 12px;
+      border-radius: 0 6px 6px 0;
+      font-size: 12.5px;
+      margin-top: 12px;
+    }
+
+    footer {
+      margin-top: 28px;
+      padding-top: 14px;
+      border-top: 1px solid var(--border);
+      font-size: 12px;
+      color: var(--muted);
+      display: flex;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    @media (max-width: 900px) {
+      .kpi-grid, .status-matrix { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .grid-2x2, .arch-wrap, .chart-grid, .poc-grid { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 560px) {
+      .kpi-grid, .status-matrix { grid-template-columns: 1fr; }
+      .bar-row { grid-template-columns: 120px 1fr 48px; }
+      .axis-ticks { margin-left: 128px; margin-right: 56px; }
+    }
+  </style>
+</head>
+<body>
+  <nav class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <span class="brand-tag">PAPER 02</span>
+        <span>Moshi-Face · 精读与复现看板</span>
+      </div>
+      <div class="nav-links">
+        <a href="#four-points">组会四要点</a>
+        <a href="#arch">交互架构图</a>
+        <a href="#benchmarks">定量图表</a>
+        <a href="#repro">开源与实机验证</a>
+        <button class="theme-btn" id="themeToggle" type="button">◐ Dark</button>
+      </div>
+    </div>
+  </nav>
+
+  <main class="container">
+    <!-- Hero -->
+    <section class="hero">
+      <div class="pill-row">
+        <span class="pill pill-primary">Interspeech 2026 (Accepted)</span>
+        <span class="pill">arXiv:2606.21970</span>
+        <span class="pill pill-warn">官方代码/权重：未开源 (0/4)</span>
+        <span class="pill pill-ok">Apple M4 MPS 非官方 PoC：3/3 PASS</span>
+        <span class="pill">RTX 4090 (node54)：磁盘满暂挂起</span>
+      </div>
+      <h1>Integrating Facial Generation into Full-Duplex Spoken Dialogue Systems (Moshi-Face)</h1>
+      <div class="authors">
+        Jingjing Jiang, Atsumoto Ohashi, Ryuichiro Higashinaka · Graduate School of Informatics, Nagoya University, Japan ·
+        <a href="https://arxiv.org/abs/2606.21970" target="_blank">arxiv.org/abs/2606.21970</a>
+      </div>
+    </section>
+
+    <!-- 4-Column Equal KPI Strip -->
+    <section class="kpi-grid" aria-label="核心指标总览">
+      <div class="kpi-card">
+        <div class="kpi-label"><span>Teacher-Forced LSE-D ↓</span><span class="pill pill-ok">接近上界</span></div>
+        <div class="kpi-val c-primary">8.76</div>
+        <div class="kpi-sub">上界 8.53 · 随机 11.7 · FR 退化至 11.0</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label"><span>LLMAJ 总体语义 ↑</span><span class="pill pill-primary">1–5 分</span></div>
+        <div class="kpi-val c-ok">3.76</div>
+        <div class="kpi-sub">Moshi 3.85 (-0.09) · Moshi-ft 3.55 (+0.21)</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label"><span>声学自然度 UTMOS ↑</span><span class="pill pill-err">显著短板</span></div>
+        <div class="kpi-val c-err">1.75</div>
+        <div class="kpi-sub">原版 Moshi 3.08 (-1.33) · 仅Step1 2.42</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label"><span>PoC 单帧延迟 (M4 MPS)</span><span class="pill pill-ok">3/3 PASS</span></div>
+        <div class="kpi-val">15.15<span style="font-size:14px;font-weight:500;"> ms</span></div>
+        <div class="kpi-sub">p95 31.32 ms · 12.5 Hz 帧预算 80.0 ms</div>
+      </div>
+    </section>
+
+    <!-- 2x2 Balanced Four Points -->
+    <section class="section" id="four-points">
+      <div class="sec-head">
+        <h2>一、组会汇报四要点（飞书速览）</h2>
+        <span class="sec-note">严格 2×2 平衡排版 · 区分已验证事实与客观边界</span>
+      </div>
+      <div class="grid-2x2">
+        <div class="point-card">
+          <div class="point-head"><span class="num-badge">01</span><span class="point-title">研究动机：针对什么痛点？</span></div>
+          <ul class="point-list">
+            <li><strong>轮次式多模态对话</strong>（UniTalker / Let's Go Real Talk）可生成表情，但强制“你一言我一语”，无法建模实时插话、重叠语音与听者同步反馈。</li>
+            <li><strong>全双工语音模型</strong>（Moshi / Freeze-Omni）具备低延迟双工能力，却完全缺失唇动、面部表情与头部姿态。</li>
+            <li><strong>目标</strong>：在 7B 全双工语音架构内原生集成 <span class="kw">3D FLAME</span> 面部理解与同步生成。</li>
+          </ul>
+        </div>
+        <div class="point-card">
+          <div class="point-head"><span class="num-badge">02</span><span class="point-title">方法整体设计：框架怎么搭？</span></div>
+          <ul class="point-list">
+            <li><strong>底座</strong>：冻结/微调开源 7B 全双工 <span class="kw">kyutai/moshiko-pytorch-bf16</span>，统一工作在 <span class="kw">12.5 Hz (80ms)</span>。</li>
+            <li><strong>Stage 1</strong>：70h VHAP 3D 网格训练 VQ-VAE Face Codec（25 fps → 12.5 Hz, <span class="kw">N=8, K=256, C=128</span>），再离线编码全量 180h 数据。</li>
+            <li><strong>Stage 2</strong>：追加双方视觉流（<span class="kw">2N=16 进 / N=8 出</span>，相对文本延迟 1 步），后接非因果 Face Transformer，分 Step 1 (500步) → Step 2 (1200步) 训练。</li>
+          </ul>
+        </div>
+        <div class="point-card">
+          <div class="point-head"><span class="num-badge">03</span><span class="point-title">每个模块解决什么问题？</span></div>
+          <ul class="point-list">
+            <li><strong>Face Codec</strong>：将 5,143×3 维 @ 25 fps 连续网格压缩为 12.5 Hz 离散流，解决维度过高与音画帧率失配。</li>
+            <li><strong>1 步延迟流排布</strong>：复用 Inner Monologue，生成 <span class="kw">f<sub>i</sub></span> 时已获得 <span class="kw">t<sub>i+1</sub></span> 与 <span class="kw">a<sub>i</sub><sup>1:M</sup></span>，提供语义+声学双先验。</li>
+            <li><strong>非因果 Face Transformer</strong>：帧内 <span class="kw">N=8</span> 并行预测，消除类似 Depth Transformer 的串行延迟；叠加 <span class="kw">t-1</span> 嵌入维持帧间连贯。</li>
+            <li><strong>两步训练</strong>：Step 1 冻结 RQ 防破坏 7B 语义；Step 2 极小 lr (<span class="kw">2e-6/4e-6/1e-5</span>) 联合对齐双模态。</li>
+          </ul>
+        </div>
+        <div class="point-card">
+          <div class="point-head"><span class="num-badge">04</span><span class="point-title">实验结果如何支撑创新点（含客观短板）</span></div>
+          <ul class="point-list">
+            <li><strong>有效支撑</strong>：TF LSE-D <span class="kw">8.76</span> 逼近重构上界 <span class="kw">8.53</span>；LLMAJ Overall <span class="kw">3.76</span>（Coh <span class="kw">3.79</span>、Nat <span class="kw">4.52</span> 均高于原版 Moshi），消融证实 Step 1/2 均关键。</li>
+            <li><strong>短板 1（Free-run 退化）</strong>：自对话 LSE-D 升至 <span class="kw">11.0</span>（随机 <span class="kw">11.8</span>），且去掉 t-1 输入反而为 <span class="kw">10.1</span>。</li>
+            <li><strong>短板 2（声学与流式缺口）</strong>：UTMOS 从 <span class="kw">3.08</span> 暴跌至 <span class="kw">1.75</span>；Face Codec 仍<strong>非因果</strong>；全文缺实测延迟、人工评测及“Moshi+Audio2Face 级联基线”。</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- Interactive SVG Architecture -->
+    <section class="section" id="arch">
+      <div class="sec-head">
+        <h2>二、交互式系统架构与 12.5 Hz 双工数据流</h2>
+        <span class="sec-note">点击或悬停任意模块节点，右侧联动查看公式、超参数与实测细节</span>
+      </div>
+      <div class="arch-wrap">
+        <div class="arch-canvas-card">
+          <div class="arch-legend">
+            <span><i class="dot" style="background:#d97706;"></i>非因果离线模块</span>
+            <span><i class="dot" style="background:#2563eb;"></i>Step 1 冻结 / Step 2 微调</span>
+            <span><i class="dot" style="background:#4f46e5;"></i>新增可训练模块</span>
+            <span><i class="dot" style="background:#0d9488;"></i>12.5 Hz 同步流</span>
+          </div>
+          <svg class="arch-svg" viewBox="0 0 680 315" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Moshi-Face 交互架构图">
+            <defs>
+              <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="currentColor" opacity="0.65"/>
+              </marker>
+            </defs>
+
+            <!-- Connectors -->
+            <g stroke="currentColor" stroke-opacity="0.45" stroke-width="1.6" fill="none">
+              <path d="M 155 72 L 192 72" marker-end="url(#arrow)"/>
+              <path d="M 155 215 L 192 215" marker-end="url(#arrow)"/>
+              <path d="M 332 145 L 368 145" marker-end="url(#arrow)"/>
+              <path d="M 488 145 L 522 145" marker-end="url(#arrow)"/>
+              <path d="M 595 212 L 595 252 L 85 252 L 85 112" stroke-dasharray="4 3" marker-end="url(#arrow)"/>
+            </g>
+
+            <!-- Node 1: Face Codec -->
+            <g class="svg-node" data-node="face-codec">
+              <rect class="node-box" x="12" y="24" width="142" height="88" rx="8" fill="var(--warn-soft)" stroke="#d97706" stroke-width="1.4"/>
+              <text x="83" y="46" text-anchor="middle" font-size="11" font-weight="700" fill="#b45309">Face Codec (VQ-VAE)</text>
+              <text x="83" y="64" text-anchor="middle" font-size="10" fill="var(--fg)">FLAME 5143×3 (25fps)</text>
+              <text x="83" y="79" text-anchor="middle" font-size="10" fill="var(--fg)">1D Conv r=2 → 12.5 Hz</text>
+              <text x="83" y="96" text-anchor="middle" font-family="monospace" font-size="10" fill="#b45309">N=8 · K=256 · C=128</text>
+            </g>
+
+            <!-- Node 2: Dual Stream Input -->
+            <g class="svg-node" data-node="stream-delay">
+              <rect class="node-box" x="12" y="162" width="142" height="78" rx="8" fill="var(--ok-soft)" stroke="#0d9488" stroke-width="1.4"/>
+              <text x="83" y="182" text-anchor="middle" font-size="11" font-weight="700" fill="#0d9488">双工输入流 (12.5 Hz)</text>
+              <text x="83" y="199" text-anchor="middle" font-family="monospace" font-size="10" fill="var(--fg)">Text: 1流 (基准 t_i)</text>
+              <text x="83" y="214" text-anchor="middle" font-family="monospace" font-size="10" fill="var(--fg)">Audio: 2M=16 (延迟1步)</text>
+              <text x="83" y="229" text-anchor="middle" font-family="monospace" font-size="10" fill="var(--fg)">Face : 2N=16 (延迟1步)</text>
+            </g>
+
+            <!-- Node 3: RQ-Transformer -->
+            <g class="svg-node active" data-node="rq-transformer">
+              <rect class="node-box" x="194" y="44" width="138" height="196" rx="8" fill="var(--primary-soft)" stroke="#2563eb" stroke-width="1.6"/>
+              <text x="263" y="70" text-anchor="middle" font-size="12" font-weight="700" fill="var(--primary)">RQ-Transformer</text>
+              <text x="263" y="88" text-anchor="middle" font-family="monospace" font-size="10" fill="var(--muted)">Moshi 7B Backbone</text>
+              <rect x="208" y="102" width="110" height="44" rx="5" fill="var(--surface)" stroke="var(--border-strong)"/>
+              <text x="263" y="121" text-anchor="middle" font-size="10.5" font-weight="600" fill="var(--fg)">Temporal (7B)</text>
+              <text x="263" y="136" text-anchor="middle" font-family="monospace" font-size="9.5" fill="var(--muted)">d=4096 · lr=2e-6</text>
+              <rect x="208" y="156" width="110" height="44" rx="5" fill="var(--surface)" stroke="var(--border-strong)"/>
+              <text x="263" y="175" text-anchor="middle" font-size="10.5" font-weight="600" fill="var(--fg)">Depth Transformer</text>
+              <text x="263" y="190" text-anchor="middle" font-family="monospace" font-size="9.5" fill="var(--muted)">M=8 Audio · lr=4e-6</text>
+              <text x="263" y="224" text-anchor="middle" font-family="monospace" font-size="9.5" fill="var(--primary)">输出 h_{i+1}, t_{i+1}, a_i</text>
+            </g>
+
+            <!-- Node 4: Conditioning Fusion -->
+            <g class="svg-node" data-node="cond-fusion">
+              <rect class="node-box" x="370" y="76" width="118" height="136" rx="8" fill="var(--indigo-soft)" stroke="#4f46e5" stroke-width="1.4"/>
+              <text x="429" y="99" text-anchor="middle" font-size="11" font-weight="700" fill="var(--indigo)">Eq.(2) 条件融合</text>
+              <text x="429" y="122" text-anchor="middle" font-family="monospace" font-size="10" fill="var(--fg)">e_All = h_{i+1}</text>
+              <text x="429" y="138" text-anchor="middle" font-family="monospace" font-size="10" fill="var(--fg)">+ e^0_{i+1} (Text)</text>
+              <text x="429" y="154" text-anchor="middle" font-family="monospace" font-size="10" fill="var(--fg)">+ Σ e^m_i (Audio)</text>
+              <text x="429" y="178" text-anchor="middle" font-family="monospace" font-size="9.5" fill="var(--indigo)">Proj + pe^n + f_{i-1}</text>
+              <text x="429" y="196" text-anchor="middle" font-size="9.5" fill="var(--muted)">生成 N=8 查询 q^n</text>
+            </g>
+
+            <!-- Node 5: Face Transformer -->
+            <g class="svg-node" data-node="face-transformer">
+              <rect class="node-box" x="524" y="64" width="144" height="148" rx="8" fill="var(--indigo-soft)" stroke="#4f46e5" stroke-width="1.6"/>
+              <text x="596" y="88" text-anchor="middle" font-size="11.5" font-weight="700" fill="var(--indigo)">Face Transformer</text>
+              <text x="596" y="106" text-anchor="middle" font-family="monospace" font-size="10" fill="var(--muted)">非因果并行 Self-Attn</text>
+              <rect x="538" y="118" width="116" height="36" rx="5" fill="var(--surface)" stroke="var(--border-strong)"/>
+              <text x="596" y="134" text-anchor="middle" font-size="10" font-weight="600" fill="var(--fg)">N=8 独立线性头</text>
+              <text x="596" y="148" text-anchor="middle" font-family="monospace" font-size="9.5" fill="var(--muted)">logits: (B, 8, 256)</text>
+              <text x="596" y="176" text-anchor="middle" font-family="monospace" font-size="10" fill="var(--indigo)">输出 f_i^{1:8} (12.5Hz)</text>
+              <text x="596" y="196" text-anchor="middle" font-size="9.5" fill="var(--ok)">M4 PoC: 15.15 ms/步</text>
+            </g>
+
+            <!-- Bottom Feedback Label -->
+            <text x="340" y="270" text-anchor="middle" font-family="monospace" font-size="10" fill="var(--muted)">虚线：f_i^{1:N} 经 Face Codec Decoder (非因果) 上采样至 25fps FLAME 网格 → VHAP 渲染 2D 视频评测</text>
+            <text x="340" y="294" text-anchor="middle" font-size="10.5" fill="var(--muted)">提示：点击任意色块可切换右侧模块详情检查器</text>
+          </svg>
+        </div>
+
+        <aside class="arch-inspector" id="archInspector">
+          <div class="inspector-tag" id="insTag">MODULE INSPECTOR</div>
+          <div class="inspector-title" id="insTitle">RQ-Transformer (Moshi 7B 主干)</div>
+          <div class="inspector-kv" id="insBody"></div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- Interactive Quantitative Charts -->
+    <section class="section" id="benchmarks">
+      <div class="sec-head">
+        <h2>三、交互式定量实验对比（零截断坐标轴 · 论文精确数值）</h2>
+        <span class="sec-note">全部数据源自论文 Table 1 &amp; Table 2 及本机 M4 MPS 实测</span>
+      </div>
+      <div class="panel">
+        <div class="tabs" role="tablist">
+          <button class="tab-btn active" data-tab="tab-sync" type="button">1. 音画同步 (LSE-D / LSE-C)</button>
+          <button class="tab-btn" data-tab="tab-quality" type="button">2. 声学与语义权衡 (UTMOS / LLMAJ)</button>
+          <button class="tab-btn" data-tab="tab-codec" type="button">3. Face Codec 码本消融 (Table 1)</button>
+          <button class="tab-btn" data-tab="tab-poc" type="button">4. PoC 延迟预算与参数拆解</button>
+        </div>
+
+        <!-- Tab 1: AV Sync -->
+        <div class="tab-pane active" id="tab-sync">
+          <div class="chart-grid">
+            <div class="chart-box">
+              <div class="chart-title">
+                <span>Teacher-Forced LSE-D ↓（越低越好，0–14 轴）</span>
+                <span class="pill pill-ok">8.76 接近上界 8.53</span>
+              </div>
+              <div id="chart-tf-lsed"></div>
+              <div class="axis-ticks"><span>0</span><span>3.5</span><span>7.0</span><span>10.5</span><span>14.0</span></div>
+            </div>
+            <div class="chart-box">
+              <div class="chart-title">
+                <span>Free-Run LSE-D ↓（越低越好，0–14 轴）</span>
+                <span class="pill pill-warn">退化至 11.0</span>
+              </div>
+              <div id="chart-fr-lsed"></div>
+              <div class="axis-ticks"><span>0</span><span>3.5</span><span>7.0</span><span>10.5</span><span>14.0</span></div>
+            </div>
+          </div>
+          <div class="callout">
+            <strong>客观发现：</strong>Teacher-forced 下 Moshi-Face (<code>8.76</code>) 显著优于随机面部 (<code>11.7</code>) 且逼近重构上界 (<code>8.53</code>)；但 Free-run 双机自对话中误差累积导致 LSE-D 升至 <code>11.0</code>，反而不如 <code>w/o t-1 input</code> (<code>10.1</code>) 与 <code>w/o Pre-training</code> (<code>10.4</code>)。此外所有模型 LSE-C 均仅 <code>0.09–0.20</code>（因预训练 SyncNet 在 3D 网格渲染视频上存在视觉域偏移）。
+          </div>
+        </div>
+
+        <!-- Tab 2: Speech & Semantic Quality -->
+        <div class="tab-pane" id="tab-quality">
+          <div class="sub-controls">
+            <span style="font-size:12px;color:var(--muted);">切换 LLMAJ 维度：</span>
+            <button class="chip active" data-llmaj="ove" type="button">Overall 总体</button>
+            <button class="chip" data-llmaj="coh" type="button">Coherence 连贯</button>
+            <button class="chip" data-llmaj="nat" type="button">Naturalness 自然</button>
+            <button class="chip" data-llmaj="rel" type="button">Relevance 相关</button>
+          </div>
+          <div class="chart-grid">
+            <div class="chart-box">
+              <div class="chart-title">
+                <span>声学自然度 UTMOS ↑（0–5 轴）</span>
+                <span class="pill pill-err">微调骤降 -1.33</span>
+              </div>
+              <div id="chart-utmos"></div>
+              <div class="axis-ticks"><span>0.0</span><span>1.25</span><span>2.5</span><span>3.75</span><span>5.0</span></div>
+            </div>
+            <div class="chart-box">
+              <div class="chart-title">
+                <span id="llmajChartTitle">LLMAJ 总体质量 Overall ↑（0–5 轴）</span>
+                <span class="pill pill-primary">GPT-5-mini ×3 均值</span>
+              </div>
+              <div id="chart-llmaj"></div>
+              <div class="axis-ticks"><span>0.0</span><span>1.25</span><span>2.5</span><span>3.75</span><span>5.0</span></div>
+            </div>
+          </div>
+          <div class="callout">
+            <strong>尖锐权衡：</strong>冻结 RQ-Transformer（<code>w/o full FT</code>）虽保住了相对较高的 UTMOS（<code>2.42</code>），但 TF LSE-D 崩溃至 <code>11.8</code>、LLMAJ Overall 跌至 <code>3.23</code>；全参数联合微调修复了同步与语义（Overall <code>3.76</code>），却导致 UTMOS 从原版 Moshi 的 <code>3.08</code> 跌至 <code>1.75</code>。
+          </div>
+        </div>
+
+        <!-- Tab 3: Face Codec Table 1 -->
+        <div class="tab-pane" id="tab-codec">
+          <div class="chart-grid">
+            <div class="chart-box">
+              <div class="chart-title">
+                <span>唇部重建误差 LVE ↓（×10⁻³，0–16 轴）</span>
+                <span class="pill pill-ok">256×128 最优 11.77</span>
+              </div>
+              <div id="chart-lve"></div>
+              <div class="axis-ticks"><span>0</span><span>4</span><span>8</span><span>12</span><span>16</span></div>
+            </div>
+            <div class="chart-box">
+              <div class="chart-title">
+                <span>归一化码本利用率 Perplexity ↑（0–1.0 轴）</span>
+                <span class="pill pill-primary">1.0 = 完全均匀</span>
+              </div>
+              <div id="chart-ppl"></div>
+              <div class="axis-ticks"><span>0.0</span><span>0.25</span><span>0.50</span><span>0.75</span><span>1.00</span></div>
+            </div>
+          </div>
+          <table class="data-tbl">
+            <thead>
+              <tr><th>配置 (K × C)</th><th class="num">Perplexity ↑</th><th class="num">MVE (×10⁻³) ↓</th><th class="num">LVE (×10⁻³) ↓</th><th>结论</th></tr>
+            </thead>
+            <tbody>
+              <tr><td>K=128, C=64</td><td class="num">0.66</td><td class="num">11.20</td><td class="num">12.79</td><td>较小码本粒度受限</td></tr>
+              <tr><td>K=128, C=128</td><td class="num"><strong>0.67</strong></td><td class="num">11.79</td><td class="num">13.95</td><td>利用率最高，但重建误差最大</td></tr>
+              <tr><td>K=256, C=64</td><td class="num">0.57</td><td class="num"><strong>9.85</strong></td><td class="num">12.40</td><td>全脸 MVE 最优，但码本利用率下滑</td></tr>
+              <tr style="background:var(--primary-soft);"><td><strong>K=256, C=128（选用）</strong></td><td class="num">0.66</td><td class="num">9.90</td><td class="num"><strong>11.77</strong></td><td><strong>唇部误差最优且利用率保持 0.66</strong></td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <!-- Tab 4: PoC Latency & Param Breakdown -->
+        <div class="tab-pane" id="tab-poc">
+          <div class="chart-grid">
+            <div class="chart-box">
+              <div class="chart-title">
+                <span>Face Transformer 单帧推理耗时 vs 80 ms 帧预算（Apple M4 MPS, B=1）</span>
+                <span class="pill pill-ok">12.5 Hz</span>
+              </div>
+              <div id="chart-latency"></div>
+              <div class="axis-ticks"><span>0 ms</span><span>20 ms</span><span>40 ms</span><span>60 ms</span><span>80 ms</span></div>
+            </div>
+            <div class="chart-box">
+              <div class="chart-title">
+                <span>Eq.(2) 严格实现的参数结构拆解（总计 214.99 M）</span>
+                <span class="pill pill-warn">嵌入表占 91.4%</span>
+              </div>
+              <div id="chart-params"></div>
+              <div class="axis-ticks"><span>0 M</span><span>55 M</span><span>110 M</span><span>165 M</span><span>220 M</span></div>
+            </div>
+          </div>
+          <div class="callout">
+            <strong>工程洞察：</strong>上述延迟仅衡量独立 4 层 512 维 PoC Face Transformer 在 M4 MPS 上的前向耗时（不含 7B RQ-Transformer、Mimi 与 3D 渲染）。若严格按 Eq.(2) 在 4096 维建 32k 文本 + 8×2048 音频嵌入表，仅嵌入表即占 <code>196.6 M</code> 参数；工程中建议先将 <code>h<sub>i+1</sub></code> 投影至 <code>d_model</code> 再相加，可压缩至 <code>~19 M</code>。
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Open-source & Reproduction Dashboard -->
+    <section class="section" id="repro">
+      <div class="sec-head">
+        <h2>四、开源工程产出矩阵 &amp; 实机复现验证看板</h2>
+        <span class="sec-note">严格不伪造结果 · 区分官方产出与非官方概念验证</span>
+      </div>
+      <div class="panel">
+        <div style="font-weight:700;font-size:13px;margin-bottom:8px;">开源工程提供了哪些结果？（Moshi-Face 官方资产核查：0 / 4 已发布）</div>
+        <div class="status-matrix">
+          <div class="status-cell">
+            <div class="s-top"><span>官方代码仓库</span><span class="pill pill-err">未开源</span></div>
+            <div class="s-desc">论文全文、arXiv 元数据与 GitHub 均无官方仓库；仅引用上游 <code>kyutai-labs/moshi</code>。</div>
+          </div>
+          <div class="status-cell">
+            <div class="s-top"><span>模型权重</span><span class="pill pill-err">未开源</span></div>
+            <div class="s-desc">Face Codec 与微调后 Moshi-Face 权重均未发布；仅底座 <code>moshiko-pytorch-bf16</code> 公开。</div>
+          </div>
+          <div class="status-cell">
+            <div class="s-top"><span>3D 处理后数据</span><span class="pill pill-err">未开源</span></div>
+            <div class="s-desc">180h Seamless Interaction 的 VHAP 5,143 顶点网格与 face tokens 需自行提取。</div>
+          </div>
+          <div class="status-cell">
+            <div class="s-top"><span>Demo / 评测脚本</span><span class="pill pill-err">未开源</span></div>
+            <div class="s-desc">无交互 Demo、预生成音视频样例或 SyncNet/LLMAJ 评测脚本。</div>
+          </div>
+        </div>
+
+        <div style="font-weight:700;font-size:13px;margin:14px 0 8px;">本次实机验证结果（本机 Apple M4 MPS 非官方 PoC + 远端 node54 状态）</div>
+        <div class="poc-grid">
+          <div class="poc-card">
+            <div class="poc-head"><span>1. Face Codec (VQ-VAE)</span><span class="pill pill-ok">PASS</span></div>
+            <div class="poc-metric"><span>参数量 / 输出流</span><span>12.16 M · (2,25,8)</span></div>
+            <div class="poc-metric"><span>20步 Loss 收敛</span><span>0.8998 → 0.5624</span></div>
+            <div class="micro-bar"><div class="micro-fill" style="width:62.5%;background:var(--ok);"></div></div>
+            <div class="poc-metric"><span>MVE / NormPPL</span><span>102.3e-3 · 0.072</span></div>
+          </div>
+          <div class="poc-card">
+            <div class="poc-head"><span>2. Face Transformer (Step 1)</span><span class="pill pill-ok">PASS</span></div>
+            <div class="poc-metric"><span>参数量 / 输出</span><span>214.99 M · (16,8,256)</span></div>
+            <div class="poc-metric"><span>CE Loss / Acc</span><span>6.9832 → 0.0000 (100%)</span></div>
+            <div class="micro-bar"><div class="micro-fill" style="width:100%;background:var(--primary);"></div></div>
+            <div class="poc-metric"><span>M4 MPS 单帧均值</span><span>15.146 ms (p95 31.32)</span></div>
+          </div>
+          <div class="poc-card">
+            <div class="poc-head"><span>3. 远端 RTX 4090 (node54)</span><span class="pill pill-warn">暂挂起</span></div>
+            <div class="poc-metric"><span>阻塞原因</span><span>磁盘满 (nas2 1MB)</span></div>
+            <div class="poc-metric"><span>一键脚本</span><span>reproduce_node54.sh</span></div>
+            <div class="micro-bar"><div class="micro-fill" style="width:100%;background:var(--warn);"></div></div>
+            <div class="poc-metric"><span>THU_jump</span><span>已清理并停用</span></div>
+          </div>
+        </div>
+
+        <details class="log-box">
+          <summary>展开查看原始终端运行日志（poc/poc_run.log · Apple M4 MPS · Python 3.12.13 · PyTorch 2.15.0）</summary>
+          <pre>========================================================================
+Moshi-Face Unofficial Proof-of-Concept Verification
+========================================================================
+Platform : macOS-15.7.7-arm64-arm-64bit (arm64)
+Python   : 3.12.13
+PyTorch  : 2.15.0
+MPS avail: True | Selected device: mps
+
+[1/3] Face Codec (VQ-VAE) Verification
+  Params : 12,157,509 (12.16 M)
+  Config : V=5143, r=2 (25 fps -&gt; 12.5 Hz), N=8, K=256, C=128
+  Step  1 | tokens=(2, 25, 8) | loss=0.89984 (rec=0.20122, q=0.41360, vel=0.28502) | MVE=401.88e-3 | LVE=406.80e-3 | NormPPL=0.051
+  Step 10 | tokens=(2, 25, 8) | loss=0.63918 (rec=0.08729, q=0.48599, vel=0.06589) | MVE=175.24e-3 | LVE=172.24e-3 | NormPPL=0.056
+  Step 20 | tokens=(2, 25, 8) | loss=0.56236 (rec=0.05125, q=0.45916, vel=0.05194) | MVE=102.31e-3 | LVE=101.48e-3 | NormPPL=0.072
+
+[2/3] Non-Causal Face Transformer Verification (Step 1 Simulation)
+  Params : 214,991,360 (214.99 M)
+  Config : lm_dim=4096, M=8, N=8, K=256, d_model=512 [assumed], layers=4 [assumed]
+  Step  1 | logits=(16, 8, 256) | CE_loss=6.9832 | token_acc=0.0%
+  Step 10 | logits=(16, 8, 256) | CE_loss=0.0000 | token_acc=100.0%
+  Step 20 | logits=(16, 8, 256) | CE_loss=0.0000 | token_acc=100.0%
+
+[3/3] Single-Frame Inference Latency Benchmark (B=1, budget=80.0 ms @ 12.5 Hz)
+  FaceTransformer (mps) | mean=15.146 ms | p50=13.496 ms | p95=31.315 ms | min=5.949 ms | max=39.740 ms
+========================================================================</pre>
+        </details>
+      </div>
+    </section>
+
+    <footer>
+      <span>交付目录：<code>/Users/zhuozijie/Desktop/项目/具身智能体的情感交互/02_Moshi-Face/</code></span>
+      <span>100% 单文件离线自包含 · 无外部 CDN 依赖</span>
+    </footer>
+  </main>
+
+  <script>
+    // 1. Light/Dark Theme Toggle
+    const root = document.documentElement;
+    const themeBtn = document.getElementById("themeToggle");
+    function setTheme(t) {
+      root.setAttribute("data-theme", t);
+      themeBtn.textContent = t === "dark" ? "☀ Light" : "◐ Dark";
+    }
+    themeBtn.addEventListener("click", () => {
+      setTheme(root.getAttribute("data-theme") === "dark" ? "light" : "dark");
+    });
+
+    // 2. Interactive Architecture Inspector
+    const NODE_INFO = {
+      "face-codec": {
+        tag: "STAGE 1 · NON-CAUSAL VQ-VAE",
+        title: "Face Codec（3D 面部运动编解码器）",
+        pain: "原始 3D FLAME 网格（5,143 顶点 × 3 坐标 @ 25 fps）维度过高且帧率与 Mimi 音频（12.5 Hz）不匹配，无法直接接入 Moshi 离散流。",
+        formula: "Z = E(X_{1:T}) ∈ R^{T'N×C}, r=T/T'=2, L_vq = L_rec(L1) + λ_q L_q + λ_vel L_vel",
+        spec: "N=8 独立码本索引 / 帧，K=256，C=128；70h VHAP 数据，AdamW lr=1e-4，bs=4，70 epochs；本机 PoC 参数 12.16 M。",
+        limit: "采用 CodeTalker 非因果 Transformer，无法逐帧因果流式编解码（作者留作未来工作）；论文未披露 λ_q, λ_vel。"
+      },
+      "stream-delay": {
+        tag: "TIMING ALIGNMENT · 12.5 HZ",
+        title: "双工多模态 Token 流与 1 步延迟",
+        pain: "面部口型与表情需要词句与语音先验，若与文本同步生成易产生口型错位。",
+        formula: "输入: Text(1) + Audio(2M=16) + Face(2N=16) → 输出: Text(1) + Audio(M=8) + Face(N=8)",
+        spec: "所有流严格对齐 12.5 Hz（80 ms/步）；Audio 与 Face 相对 Text 延迟 1 步，复用 Moshi Inner Monologue 机制。",
+        limit: "论文未明确说明 2N=16 路视觉输入在 RQ-Transformer 嵌入层的具体加和/投影实现细节。"
+      },
+      "rq-transformer": {
+        tag: "BACKBONE · MOSHI 7B",
+        title: "RQ-Transformer（Temporal 7B + Depth）",
+        pain: "维持全双工低延迟对话的语义规划、插话判断与高保真语音生成能力。",
+        formula: "(h_{i+1}, t_{i+1}, a_i^{1:M}) = T_RQ(t_{≤i}, a_{<i}^{1:M}, f_{<i}^{1:N})  [Eq. 1]",
+        spec: "初始化自 kyutai/moshiko-pytorch-bf16；Step 1 冻结；Step 2 全参微调 lr=2e-6 (Temporal) / 4e-6 (Depth)，1,200 步，bs=16。",
+        limit: "在 180h Seamless Interaction 上全参微调导致 UTMOS 从 3.08 暴跌至 1.75，存在明显声学灾难性遗忘。"
+      },
+      "cond-fusion": {
+        tag: "CROSS-MODAL CONDITIONING · EQ. 2",
+        title: "多模态条件融合与查询构建",
+        pain: "将 RQ-Transformer 的语义隐状态、待说文本与当前语音 token 融合为视觉生成条件。",
+        formula: "e^{All}_{i+1} = h_{i+1} + e^0_{i+1} + Σ_{m=1}^M e^m_i ;  q^n = Proj(e^{All}_{i+1}) + pe^n (+ e^{f,n}_{i-1})",
+        spec: "训练与推理时叠加 t-1 面部 token 嵌入实现跨帧自回归；消融显示去掉 t-1 会使 TF LSE-D 从 8.76 恶化至 11.3。",
+        limit: "PoC 实测发现：若按 Eq.(2) 在 4096 维独立建文本+音频嵌入表，仅嵌入表就占 196.6 M 参数（91.4%）。"
+      },
+      "face-transformer": {
+        tag: "NEW MODULE · NON-CAUSAL PARALLEL",
+        title: "非因果 Face Transformer",
+        pain: "若像 Depth Transformer 那样自回归串行生成 N=8 个视觉 token 会增加延迟，且独立量化后的 N 个 token 无层级顺序。",
+        formula: "f_i^{1:N} = T_Face({q^n}_{n=1}^N)  [Eq. 3] ;  L = L_text + L_audio + λ L_face (λ=1)",
+        spec: "帧内非因果自注意力 + N=8 独立分类头并行输出；Step 1 lr=5e-4 (500步, bs=32)；本机 M4 MPS PoC 单帧均值 15.15 ms。",
+        limit: "论文未披露层数、头数与隐藏维度；Free-run 自对话下 LSE-D 退化至 11.0（存在跨帧曝光偏差）。"
+      }
+    };
+
+    const insTag = document.getElementById("insTag");
+    const insTitle = document.getElementById("insTitle");
+    const insBody = document.getElementById("insBody");
+    const nodes = document.querySelectorAll(".svg-node");
+
+    function renderInspector(key) {
+      const d = NODE_INFO[key];
+      if (!d) return;
+      nodes.forEach(n => n.classList.toggle("active", n.dataset.node === key));
+      insTag.textContent = d.tag;
+      insTitle.textContent = d.title;
+      insBody.innerHTML = `
+        <div class="kv-block"><div class="kv-label">解决什么痛点</div><div>${d.pain}</div></div>
+        <div class="kv-block"><div class="kv-label">核心公式 / 机制</div><div class="formula">${d.formula}</div></div>
+        <div class="kv-block"><div class="kv-label">超参数与实测信息</div><div>${d.spec}</div></div>
+        <div class="kv-block"><div class="kv-label">客观局限 / 审稿视角</div><div>${d.limit}</div></div>
+      `;
+    }
+    nodes.forEach(n => {
+      n.addEventListener("click", () => renderInspector(n.dataset.node));
+      n.addEventListener("mouseenter", () => renderInspector(n.dataset.node));
+    });
+    renderInspector("rq-transformer");
+
+    // 3. Helper to render zero-baseline horizontal bars
+    function renderBars(elId, items, maxVal, unit = "") {
+      const el = document.getElementById(elId);
+      el.innerHTML = items.map(it => {
+        const pct = Math.max(0, Math.min(100, (it.val / maxVal) * 100));
+        return `
+          <div class="bar-row">
+            <div class="bar-name" title="${it.label}">${it.bold ? "<strong>" + it.label + "</strong>" : it.label}</div>
+            <div class="bar-track"><div class="bar-fill" style="width:${pct.toFixed(1)}%;background:${it.color};"></div></div>
+            <div class="bar-num">${it.display || it.val}${unit}</div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    // Tab 1 Charts
+    renderBars("chart-tf-lsed", [
+      { label: "Reconstructed (上界)", val: 8.53, color: "var(--chart-3)" },
+      { label: "Moshi-Face (Ours)", val: 8.76, color: "var(--chart-1)", bold: true },
+      { label: "w/o Pre-training", val: 9.53, color: "var(--chart-2)" },
+      { label: "w/o t-1 input", val: 11.3, display: "11.30", color: "var(--chart-4)" },
+      { label: "Random face (下界)", val: 11.7, display: "11.70", color: "var(--chart-6)" },
+      { label: "w/o Full FT (仅Step1)", val: 11.8, display: "11.80", color: "var(--chart-5)" }
+    ], 14);
+
+    renderBars("chart-fr-lsed", [
+      { label: "w/o t-1 input", val: 10.1, display: "10.10", color: "var(--chart-3)" },
+      { label: "w/o Pre-training", val: 10.4, display: "10.40", color: "var(--chart-2)" },
+      { label: "Moshi-Face (Ours)", val: 11.0, display: "11.00", color: "var(--chart-4)", bold: true },
+      { label: "w/o Full FT (仅Step1)", val: 11.1, display: "11.10", color: "var(--chart-5)" },
+      { label: "Random face (下界)", val: 11.8, display: "11.80", color: "var(--chart-6)" }
+    ], 14);
+
+    // Tab 2 Charts
+    renderBars("chart-utmos", [
+      { label: "Moshi (原版纯音频)", val: 3.08, color: "var(--chart-3)", bold: true },
+      { label: "w/o Full FT (仅Step1)", val: 2.42, color: "var(--chart-2)" },
+      { label: "Moshi-Face (Ours)", val: 1.75, color: "var(--chart-4)", bold: true },
+      { label: "w/o Pre-training", val: 1.71, color: "var(--chart-6)" },
+      { label: "Moshi-ft (纯音频微调)", val: 1.69, color: "var(--chart-6)" },
+      { label: "w/o t-1 input", val: 1.45, color: "var(--chart-5)" }
+    ], 5);
+
+    const LLMAJ_DATA = {
+      ove: {
+        title: "LLMAJ 总体质量 Overall ↑（0–5 轴）",
+        rows: [
+          { label: "Moshi (原版纯音频)", val: 3.85, color: "var(--chart-3)" },
+          { label: "Moshi-Face (Ours)", val: 3.76, color: "var(--chart-1)", bold: true },
+          { label: "w/o Pre-training", val: 3.76, color: "var(--chart-2)" },
+          { label: "Moshi-ft (纯音频微调)", val: 3.55, color: "var(--chart-6)" },
+          { label: "w/o t-1 input", val: 3.50, color: "var(--chart-4)" },
+          { label: "w/o Full FT (仅Step1)", val: 3.23, color: "var(--chart-5)" }
+        ]
+      },
+      coh: {
+        title: "LLMAJ 连贯性 Coherence ↑（0–5 轴）",
+        rows: [
+          { label: "Moshi-Face (Ours)", val: 3.79, color: "var(--chart-1)", bold: true },
+          { label: "w/o Pre-training", val: 3.78, color: "var(--chart-2)" },
+          { label: "Moshi (原版纯音频)", val: 3.76, color: "var(--chart-3)" },
+          { label: "w/o t-1 input", val: 3.65, color: "var(--chart-4)" },
+          { label: "Moshi-ft (纯音频微调)", val: 3.59, color: "var(--chart-6)" },
+          { label: "w/o Full FT (仅Step1)", val: 3.24, color: "var(--chart-5)" }
+        ]
+      },
+      nat: {
+        title: "LLMAJ 自然度 Naturalness ↑（0–5 轴）",
+        rows: [
+          { label: "w/o Pre-training", val: 4.53, color: "var(--chart-2)" },
+          { label: "Moshi-Face (Ours)", val: 4.52, color: "var(--chart-1)", bold: true },
+          { label: "w/o t-1 input", val: 4.51, color: "var(--chart-4)" },
+          { label: "Moshi-ft (纯音频微调)", val: 4.28, color: "var(--chart-6)" },
+          { label: "w/o Full FT (仅Step1)", val: 3.94, color: "var(--chart-5)" },
+          { label: "Moshi (原版纯音频)", val: 3.73, color: "var(--chart-3)" }
+        ]
+      },
+      rel: {
+        title: "LLMAJ 相关性 Relevance ↑（0–5 轴）",
+        rows: [
+          { label: "Moshi (原版纯音频)", val: 4.26, color: "var(--chart-3)" },
+          { label: "w/o Pre-training", val: 4.25, color: "var(--chart-2)" },
+          { label: "Moshi-Face (Ours)", val: 4.24, color: "var(--chart-1)", bold: true },
+          { label: "Moshi-ft (纯音频微调)", val: 3.95, color: "var(--chart-6)" },
+          { label: "w/o Full FT (仅Step1)", val: 3.89, color: "var(--chart-5)" },
+          { label: "w/o t-1 input", val: 3.89, color: "var(--chart-4)" }
+        ]
+      }
+    };
+    function renderLLMAJ(k) {
+      document.getElementById("llmajChartTitle").textContent = LLMAJ_DATA[k].title;
+      renderBars("chart-llmaj", LLMAJ_DATA[k].rows, 5);
+    }
+    renderLLMAJ("ove");
+    document.querySelectorAll(".chip[data-llmaj]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".chip[data-llmaj]").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        renderLLMAJ(btn.dataset.llmaj);
+      });
+    });
+
+    // Tab 3 Charts
+    renderBars("chart-lve", [
+      { label: "K=256, C=128 (选用)", val: 11.77, color: "var(--chart-1)", bold: true },
+      { label: "K=256, C=64", val: 12.40, color: "var(--chart-2)" },
+      { label: "K=128, C=64", val: 12.79, color: "var(--chart-6)" },
+      { label: "K=128, C=128", val: 13.95, color: "var(--chart-5)" }
+    ], 16);
+
+    renderBars("chart-ppl", [
+      { label: "K=128, C=128", val: 0.67, color: "var(--chart-3)" },
+      { label: "K=256, C=128 (选用)", val: 0.66, color: "var(--chart-1)", bold: true },
+      { label: "K=128, C=64", val: 0.66, color: "var(--chart-2)" },
+      { label: "K=256, C=64", val: 0.57, color: "var(--chart-4)" }
+    ], 1.0);
+
+    // Tab 4 Charts
+    renderBars("chart-latency", [
+      { label: "12.5 Hz 理论帧预算", val: 80.0, display: "80.0", color: "var(--chart-6)" },
+      { label: "PoC Max (M4 MPS)", val: 39.74, display: "39.7", color: "var(--chart-4)" },
+      { label: "PoC P95 (M4 MPS)", val: 31.32, display: "31.3", color: "var(--chart-2)" },
+      { label: "PoC Mean (M4 MPS)", val: 15.15, display: "15.1", color: "var(--chart-1)", bold: true },
+      { label: "PoC P50 (M4 MPS)", val: 13.50, display: "13.5", color: "var(--chart-3)" },
+      { label: "PoC Min (M4 MPS)", val: 5.95, display: "5.95", color: "var(--chart-3)" }
+    ], 80, " ms");
+
+    renderBars("chart-params", [
+      { label: "总参数量 (Eq.2 原样)", val: 214.99, display: "215.0", color: "var(--chart-1)", bold: true },
+      { label: "└ 文本+音频嵌入表(4096d)", val: 196.61, display: "196.6", color: "var(--chart-4)" },
+      { label: "└ Transformer + 8头主体", val: 18.38, display: "18.4", color: "var(--chart-3)" },
+      { label: "Face Codec (VQ-VAE PoC)", val: 12.16, display: "12.2", color: "var(--chart-2)" }
+    ], 220, " M");
+
+    // 4. Tab Switching
+    document.querySelectorAll(".tab-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+        document.querySelectorAll(".tab-pane").forEach(p => p.classList.remove("active"));
+        btn.classList.add("active");
+        document.getElementById(btn.dataset.tab).classList.add("active");
+      });
+    });
+  </script>
+</body>
+</html>

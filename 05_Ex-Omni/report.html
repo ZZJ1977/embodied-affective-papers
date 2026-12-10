@@ -1,0 +1,1382 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Ex-Omni (arXiv:2602.07106) — 交互式学术精读与复现看板</title>
+  <style>
+    :root {
+      --bg: #f4f6f9;
+      --surface: #ffffff;
+      --surface-2: #f8fafc;
+      --fg: #0f172a;
+      --fg-soft: #334155;
+      --muted: #64748b;
+      --border: #e2e8f0;
+      --border-strong: #cbd5e1;
+      --primary: #2563eb;
+      --primary-deep: #1e40af;
+      --primary-soft: #eff6ff;
+      --indigo: #4f46e5;
+      --indigo-soft: #eef2ff;
+      --ok: #059669;
+      --ok-soft: #ecfdf5;
+      --warn: #d97706;
+      --warn-soft: #fffbeb;
+      --err: #dc2626;
+      --err-soft: #fef2f2;
+      --frozen: #64748b;
+      --frozen-soft: #f1f5f9;
+      --shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 4px 12px rgba(15, 23, 42, 0.03);
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+    }
+    [data-theme="dark"] {
+      --bg: #0b0f17;
+      --surface: #111827;
+      --surface-2: #161f30;
+      --fg: #f1f5f9;
+      --fg-soft: #cbd5e1;
+      --muted: #94a3b8;
+      --border: #1e293b;
+      --border-strong: #334155;
+      --primary: #60a5fa;
+      --primary-deep: #93c5fd;
+      --primary-soft: rgba(37, 99, 235, 0.16);
+      --indigo: #818cf8;
+      --indigo-soft: rgba(99, 102, 241, 0.16);
+      --ok: #34d399;
+      --ok-soft: rgba(16, 185, 129, 0.14);
+      --warn: #fbbf24;
+      --warn-soft: rgba(245, 158, 11, 0.14);
+      --err: #f87171;
+      --err-soft: rgba(239, 68, 68, 0.14);
+      --frozen: #94a3b8;
+      --frozen-soft: #1e293b;
+      --shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--fg);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+      font-size: 13.5px;
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+    }
+    .mono {
+      font-family: var(--mono);
+      font-variant-numeric: tabular-nums;
+    }
+    /* Sticky Top Nav */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      backdrop-filter: blur(8px);
+    }
+    .topbar-inner {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 10px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-weight: 700;
+      font-size: 13.5px;
+      color: var(--fg);
+      text-decoration: none;
+    }
+    .brand-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: var(--primary);
+    }
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .nav-links a {
+      color: var(--muted);
+      text-decoration: none;
+      font-size: 12.5px;
+      padding: 4px 9px;
+      border-radius: 5px;
+      transition: background 0.15s, color 0.15s;
+    }
+    .nav-links a:hover {
+      background: var(--surface-2);
+      color: var(--fg);
+    }
+    .theme-btn {
+      border: 1px solid var(--border-strong);
+      background: var(--surface-2);
+      color: var(--fg);
+      font-size: 12px;
+      padding: 5px 11px;
+      border-radius: 6px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-weight: 500;
+    }
+    .theme-btn:hover { border-color: var(--primary); color: var(--primary); }
+
+    .container {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 24px 20px 64px;
+    }
+
+    /* Hero */
+    .hero {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 24px 26px 20px;
+      box-shadow: var(--shadow);
+      margin-bottom: 18px;
+    }
+    .pill-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 11.5px;
+      font-weight: 600;
+      padding: 2px 9px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--fg-soft);
+      text-decoration: none;
+    }
+    .pill-primary { background: var(--primary-soft); color: var(--primary); border-color: transparent; }
+    .pill-ok { background: var(--ok-soft); color: var(--ok); border-color: transparent; }
+    .pill-warn { background: var(--warn-soft); color: var(--warn); border-color: transparent; }
+    .pill-err { background: var(--err-soft); color: var(--err); border-color: transparent; }
+    .hero h1 {
+      margin: 0 0 8px;
+      font-size: 22px;
+      line-height: 1.3;
+      letter-spacing: -0.015em;
+      font-weight: 700;
+    }
+    .hero-sub {
+      margin: 0 0 10px;
+      color: var(--fg-soft);
+      font-size: 13px;
+    }
+    .hero-authors {
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    /* 4-Column Equal KPI Row */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 12px;
+      margin-bottom: 24px;
+    }
+    .kpi-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 14px 16px;
+      box-shadow: var(--shadow);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+    .kpi-label {
+      font-size: 11.5px;
+      color: var(--muted);
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.02em;
+    }
+    .kpi-value {
+      font-family: var(--mono);
+      font-variant-numeric: tabular-nums;
+      font-size: 23px;
+      font-weight: 700;
+      margin: 6px 0 4px;
+      color: var(--fg);
+      line-height: 1.15;
+    }
+    .kpi-delta {
+      font-size: 11.5px;
+      color: var(--muted);
+      line-height: 1.4;
+    }
+    .kpi-delta strong { color: var(--fg-soft); }
+    .txt-ok { color: var(--ok); font-weight: 600; }
+    .txt-warn { color: var(--warn); font-weight: 600; }
+    .txt-err { color: var(--err); font-weight: 600; }
+    .txt-primary { color: var(--primary); font-weight: 600; }
+
+    /* Section Header */
+    section { margin-bottom: 26px; }
+    .sec-head {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 12px;
+      flex-wrap: wrap;
+    }
+    .sec-head h2 {
+      margin: 0;
+      font-size: 16px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .sec-num {
+      font-family: var(--mono);
+      font-size: 11.5px;
+      color: var(--primary);
+      background: var(--primary-soft);
+      padding: 1px 7px;
+      border-radius: 4px;
+    }
+    .sec-desc {
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    /* Strict 2x2 Grid */
+    .grid-2x2 {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+    }
+    .point-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 16px 18px;
+      box-shadow: var(--shadow);
+    }
+    .point-head {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+    .point-badge {
+      font-family: var(--mono);
+      font-size: 11.5px;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 5px;
+      background: var(--primary-soft);
+      color: var(--primary);
+    }
+    .point-title {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--fg);
+    }
+    .point-list {
+      margin: 0;
+      padding-left: 16px;
+      color: var(--fg-soft);
+      font-size: 12.8px;
+    }
+    .point-list li { margin: 5px 0; }
+    .kw {
+      font-weight: 600;
+      color: var(--fg);
+    }
+    code {
+      font-family: var(--mono);
+      font-size: 11.8px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      padding: 0.5px 5px;
+      border-radius: 4px;
+    }
+
+    /* Interactive Architecture Box */
+    .arch-wrapper {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 16px 18px;
+      box-shadow: var(--shadow);
+    }
+    .arch-legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14px;
+      font-size: 12px;
+      color: var(--muted);
+      margin-bottom: 12px;
+      align-items: center;
+    }
+    .leg-item { display: inline-flex; align-items: center; gap: 6px; }
+    .leg-swatch { width: 11px; height: 11px; border-radius: 3px; display: inline-block; }
+    .svg-scroll {
+      width: 100%;
+      overflow-x: auto;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: var(--surface-2);
+      padding: 8px;
+    }
+    svg.arch-svg {
+      width: 100%;
+      min-width: 780px;
+      height: auto;
+      display: block;
+    }
+    .svg-node {
+      cursor: pointer;
+      transition: opacity 0.15s;
+    }
+    .svg-node rect.node-box {
+      transition: stroke-width 0.15s, filter 0.15s;
+    }
+    .svg-node:hover rect.node-box,
+    .svg-node.active rect.node-box {
+      stroke-width: 2.5px;
+      filter: drop-shadow(0 2px 6px rgba(37, 99, 235, 0.22));
+    }
+    .inspector {
+      margin-top: 14px;
+      border: 1px solid var(--border);
+      border-left: 3px solid var(--primary);
+      border-radius: 6px;
+      background: var(--surface-2);
+      padding: 14px 16px;
+      display: grid;
+      grid-template-columns: 1.2fr 1fr;
+      gap: 14px;
+    }
+    .insp-title {
+      font-size: 14px;
+      font-weight: 700;
+      margin: 0 0 6px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .insp-row { font-size: 12.5px; color: var(--fg-soft); margin: 4px 0; }
+    .insp-row strong { color: var(--fg); }
+    .insp-formula {
+      font-family: var(--mono);
+      font-size: 11.8px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 5px;
+      padding: 8px 10px;
+      color: var(--fg);
+      margin-top: 6px;
+      white-space: pre-wrap;
+    }
+
+    /* Quantitative Tabs & Charts */
+    .panel-box {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 16px 18px;
+      box-shadow: var(--shadow);
+    }
+    .tab-bar {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 12px;
+      margin-bottom: 16px;
+    }
+    .tab-btn {
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--fg-soft);
+      padding: 6px 12px;
+      border-radius: 6px;
+      font-size: 12.5px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .tab-btn:hover { border-color: var(--primary); color: var(--primary); }
+    .tab-btn.active {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #ffffff;
+      font-weight: 600;
+    }
+    .tab-pane { display: none; }
+    .tab-pane.active { display: block; }
+    .chart-grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 16px;
+      margin-bottom: 14px;
+    }
+    .chart-card {
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 12px 14px;
+      background: var(--surface-2);
+    }
+    .chart-title {
+      font-size: 12.5px;
+      font-weight: 700;
+      margin: 0 0 4px;
+      color: var(--fg);
+    }
+    .chart-sub {
+      font-size: 11.5px;
+      color: var(--muted);
+      margin: 0 0 10px;
+    }
+
+    /* Tables */
+    .tbl-wrap { overflow-x: auto; }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12.3px;
+    }
+    th, td {
+      border: 1px solid var(--border);
+      padding: 7px 10px;
+      text-align: left;
+    }
+    th {
+      background: var(--surface-2);
+      font-weight: 600;
+      color: var(--fg);
+      white-space: nowrap;
+    }
+    td.num, th.num {
+      text-align: right;
+      font-family: var(--mono);
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+    tr.row-hl {
+      background: var(--primary-soft);
+      font-weight: 600;
+    }
+
+    /* Reproduction Dashboard */
+    .repro-grid {
+      display: grid;
+      grid-template-columns: 1.05fr 0.95fr;
+      gap: 14px;
+    }
+    .status-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .status-item {
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 9px 12px;
+      background: var(--surface-2);
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .status-item-main { flex: 1; }
+    .status-item-title { font-weight: 600; font-size: 12.5px; color: var(--fg); }
+    .status-item-sub { font-size: 11.8px; color: var(--muted); margin-top: 2px; }
+    .mini-bar-wrap {
+      margin-top: 6px;
+      height: 6px;
+      border-radius: 999px;
+      background: var(--border);
+      overflow: hidden;
+    }
+    .mini-bar { height: 100%; border-radius: 999px; }
+
+    /* Collapsible Logs */
+    details.log-box {
+      margin-top: 14px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: var(--surface-2);
+      overflow: hidden;
+    }
+    details.log-box summary {
+      padding: 10px 14px;
+      cursor: pointer;
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--fg);
+      user-select: none;
+    }
+    details.log-box pre {
+      margin: 0;
+      padding: 12px 14px;
+      border-top: 1px solid var(--border);
+      background: var(--surface);
+      font-family: var(--mono);
+      font-size: 11.6px;
+      line-height: 1.5;
+      overflow-x: auto;
+      color: var(--fg-soft);
+    }
+
+    .callout {
+      font-size: 12.3px;
+      color: var(--fg-soft);
+      background: var(--warn-soft);
+      border: 1px solid var(--border);
+      border-left: 3px solid var(--warn);
+      border-radius: 6px;
+      padding: 9px 12px;
+      margin-top: 10px;
+    }
+
+    @media (max-width: 900px) {
+      .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .grid-2x2, .chart-grid-2, .repro-grid, .inspector { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 540px) {
+      .kpi-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+
+<nav class="topbar">
+  <div class="topbar-inner">
+    <a class="brand" href="#top"><span class="brand-dot"></span>Ex-Omni · 组会精读与复现看板</a>
+    <div class="nav-links">
+      <a href="#four-points">四要点</a>
+      <a href="#architecture">交互架构图</a>
+      <a href="#experiments">定量图表</a>
+      <a href="#reproduction">开源与实测</a>
+      <a href="#critique">批判边界</a>
+      <button class="theme-btn" id="themeToggle" onclick="toggleTheme()">🌙 深色模式</button>
+    </div>
+  </div>
+</nav>
+
+<div class="container" id="top">
+
+  <!-- HERO -->
+  <header class="hero">
+    <div class="pill-row">
+      <span class="pill pill-primary mono">arXiv:2602.07106</span>
+      <span class="pill">CUHK-SZ &amp; Tencent LIGHTSPEED</span>
+      <span class="pill pill-ok">推理代码已开源</span>
+      <span class="pill pill-err">主权重 Gated 需授权</span>
+      <span class="pill pill-warn">训练/评测脚本未开源</span>
+    </div>
+    <h1>Ex-Omni: Enabling 3D Facial Animation Generation for Omni-modal Large Language Models</h1>
+    <p class="hero-sub">通过“语义推理与时序生成解耦 + 12.5 Hz 离散语音单元时间脚手架 + TQGF 门控融合”，让全模态大模型原生协同输出文本、语音与 30 fps ARKit-52 3D 面部动画。</p>
+    <div class="hero-authors">Haoyu Zhang*, Zhipeng Li, Yiwen Guo†, Tianshu Yu† · 代码仓库：Tencent/Ex-Omni · 数据集：InstructS2SF-1200K</div>
+  </header>
+
+  <!-- 4 EQUAL KPI CARDS -->
+  <div class="kpi-grid">
+    <div class="kpi-card">
+      <div class="kpi-label">受控 S2F Sync-C ↑ / Sync-D ↓</div>
+      <div class="kpi-value">5.363 <span style="font-size:14px;color:var(--muted);font-weight:500">/ 9.212</span></div>
+      <div class="kpi-delta">CommonEval 固定语音 · <span class="txt-ok">优于 EmoTalk (+1.653)</span>，距教师 Audio2Face-3D 仅 <strong>-0.336</strong></div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">人工偏好 (CommonEval S2F)</div>
+      <div class="kpi-value">41.8%</div>
+      <div class="kpi-delta">平局率 <strong class="mono">21.6%</strong> · 教师级联 <strong>55.8%</strong>，其余 3 个非教师级联合计仅 <strong>2.4%</strong></div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">面部分支延迟 / 整链路 RTF</div>
+      <div class="kpi-value">0.012s <span style="font-size:14px;color:var(--warn);font-weight:600">/ 2.158</span></div>
+      <div class="kpi-delta">H20 实测：面部比级联 (<strong>0.105–0.117s</strong>) 快约 9×，但 <span class="txt-warn">整链路 RTF &gt; 1 非实时</span></div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">开源实测通过率 (本机 M4)</div>
+      <div class="kpi-value"><span class="txt-ok">6 / 6</span> <span style="font-size:13px;color:var(--muted);font-weight:500">核心模块</span></div>
+      <div class="kpi-delta">VoiceBench Overall <strong class="mono">65.53</strong> · 端到端主权重推理因 <span class="txt-err">Gated/无 CUDA/节点满盘</span> 暂阻塞</div>
+    </div>
+  </div>
+
+  <!-- 1. FOUR POINTS (STRICT 2x2) -->
+  <section id="four-points">
+    <div class="sec-head">
+      <h2><span class="sec-num">01</span>组会汇报四要点（飞书速览版）</h2>
+      <span class="sec-desc">严格 2×2 平衡卡片 · 客观呈现动机、架构、模块分工与边界</span>
+    </div>
+    <div class="grid-2x2">
+      <div class="point-card">
+        <div class="point-head">
+          <span class="point-badge">01 动机</span>
+          <span class="point-title">针对什么核心痛点？</span>
+        </div>
+        <ul class="point-list">
+          <li><span class="kw">OLLM 缺乏原生 3D 面部输出</span>：现有全模态模型停留在文本/语音/图像，外挂 S2F 级联增加面部延迟并割裂语义表征。</li>
+          <li><span class="kw">稀疏语义 vs. 稠密时序失配</span>：LLM 隐状态为 Token 级稀疏语义，直接回归 30 fps 平滑口型轨迹属于病态映射、难以稳定收敛。</li>
+          <li><span class="kw">开放域 3D 动捕数据稀缺</span>：高质量配对语音-动捕数据仅数千条，无法支撑开放域对话微调。</li>
+        </ul>
+      </div>
+
+      <div class="point-card">
+        <div class="point-head">
+          <span class="point-badge">02 架构</span>
+          <span class="point-title">方法整体如何搭建？</span>
+        </div>
+        <ul class="point-list">
+          <li><span class="kw">两阶段解耦范式</span>：<code>Qwen3-8B</code> 专注高层语义推理，不直接回归高频 Blendshape。</li>
+          <li><span class="kw">离散语音单元作时间脚手架</span>：<code>Qwen3-0.6B</code> 自回归生成 12.5 Hz 语音单元（经冻结 <code>GLM-4-Voice</code> 解码 22.05 kHz 语音），显式锚定发音时长。</li>
+          <li><span class="kw">并行非自回归面部解码</span>：语音单元插值到 30 fps 作 Query，经 <code>TQGF</code> 注入语音生成器隐状态，并行输出 ARKit-52 系数。</li>
+        </ul>
+      </div>
+
+      <div class="point-card">
+        <div class="point-head">
+          <span class="point-badge">03 模块分工</span>
+          <span class="point-title">每个模块解决什么问题？</span>
+        </div>
+        <ul class="point-list">
+          <li><span class="kw">Whisper-Large-V3 + MLP</span>：冻结声学编码 + <code>k=5</code> 下采样投影，对齐语音输入至 LLM 空间。</li>
+          <li><span class="kw">TQGF 门控交叉注意力</span>：目标序列作 Query 主导时间结构，Sigmoid 门控按需注入上游语义，避免特征拼接干扰。</li>
+          <li><span class="kw">协同监督语音生成器 + InstructS2SF-1200K</span>：下游面部梯度反传塑造面部感知隐状态；1.2M Audio2Face-3D 弱监督语料解决数据规模瓶颈。</li>
+        </ul>
+      </div>
+
+      <div class="point-card">
+        <div class="point-head">
+          <span class="point-badge">04 实验支撑</span>
+          <span class="point-title">数据如何验证创新点与客观边界？</span>
+        </div>
+        <ul class="point-list">
+          <li><span class="kw">原生同步逼近教师</span>：CommonEval 受控 S2F Sync-C <strong class="mono">5.363</strong>（偏好 <strong class="mono">41.8%</strong>），显著胜过 EmoTalk/UniTalker，接近教师 <strong class="mono">5.699</strong>。</li>
+          <li><span class="kw">TQGF 消融显著</span>：去掉 TQGF 改直接拼接，Sync-C 暴跌 <strong class="mono">-1.342</strong>，UTMOS 降 <strong class="mono">-0.387</strong>。</li>
+          <li><span class="kw">客观短板</span>：整链路 H20 RTF <strong class="mono">2.158 &gt; 1</strong>；QA 表情偏中性；二阶加速度 <strong class="mono">Acc-L2=0.1317</strong> 为教师 3 倍以上。</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- 2. INTERACTIVE SVG ARCHITECTURE -->
+  <section id="architecture">
+    <div class="sec-head">
+      <h2><span class="sec-num">02</span>可交互系统架构与数据流图（点击任意模块查看源码与公式）</h2>
+      <span class="sec-desc">核对官方仓库源码 · 标明时钟帧率、张量维度与三阶段冻结状态</span>
+    </div>
+    <div class="arch-wrapper">
+      <div class="arch-legend">
+        <span class="leg-item"><span class="leg-swatch" style="background:#64748b"></span>冻结模块 (Frozen)</span>
+        <span class="leg-item"><span class="leg-swatch" style="background:#2563eb"></span>可训练主干 / 生成器 (Trainable)</span>
+        <span class="leg-item"><span class="leg-swatch" style="background:#4f46e5"></span>TQGF 跨模态门控接口</span>
+        <span class="leg-item"><span class="leg-swatch" style="background:#059669"></span>3D 渲染与资产输出</span>
+        <span style="margin-left:auto;font-style:italic">提示：点击下方任意方框切换右侧/下方详情</span>
+      </div>
+
+      <div class="svg-scroll">
+        <svg class="arch-svg" viewBox="0 0 940 315" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <marker id="arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="#64748b" />
+            </marker>
+            <marker id="arr-p" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="#2563eb" />
+            </marker>
+          </defs>
+
+          <!-- Connections -->
+          <g stroke="#64748b" stroke-width="1.6" fill="none">
+            <!-- Input -> Encoder -> Projector -> LLM -->
+            <path d="M 118 66 L 148 66" marker-end="url(#arr)" />
+            <path d="M 278 66 L 308 66" marker-end="url(#arr)" />
+            <path d="M 438 66 L 474 86" marker-end="url(#arr)" />
+            <path d="M 118 142 L 474 114" marker-end="url(#arr)" />
+
+            <!-- LLM -> TQGF1 -->
+            <path d="M 618 100 L 656 100" stroke="#2563eb" marker-end="url(#arr-p)" />
+            <!-- TQGF1 -> SpeechGen -->
+            <path d="M 768 100 L 798 100" stroke="#2563eb" marker-end="url(#arr-p)" />
+
+            <!-- SpeechGen -> Audio Decoder (down-right then left) -->
+            <path d="M 862 138 L 862 175 L 170 175 L 170 205" stroke="#64748b" stroke-dasharray="4 3" marker-end="url(#arr)" />
+            <!-- SpeechGen -> Blendshape Branch (TQGF2) -->
+            <path d="M 862 138 L 862 175 L 430 175 L 430 205" stroke="#2563eb" marker-end="url(#arr-p)" />
+            <!-- TQGF2 -> BS Decoder -> Render -->
+            <path d="M 518 242 L 552 242" stroke="#2563eb" marker-end="url(#arr-p)" />
+            <path d="M 728 242 L 762 242" stroke="#059669" marker-end="url(#arr)" />
+            <!-- Audio Decoder -> Render mux -->
+            <path d="M 285 242 L 320 242 L 320 296 L 842 296 L 842 280" stroke="#64748b" stroke-dasharray="4 3" marker-end="url(#arr)" />
+          </g>
+
+          <!-- Edge Labels -->
+          <g font-family="ui-monospace, monospace" font-size="10" fill="#64748b">
+            <text x="122" y="57">16kHz</text>
+            <text x="454" y="60">X_s</text>
+            <text x="275" y="138">Text Emb X_l</text>
+            <text x="624" y="92" fill="#2563eb">H (4096d)</text>
+            <text x="530" y="168" fill="#2563eb">12.5Hz units u + hidden S (1024d)</text>
+            <text x="180" y="195">units u (16384 vocab)</text>
+            <text x="520" y="233" fill="#2563eb">30fps H_f</text>
+            <text x="733" y="233" fill="#059669">52-d</text>
+            <text x="525" y="291">22.05kHz WAV 音画封装 (ffmpeg libx264)</text>
+          </g>
+
+          <!-- Nodes -->
+          <!-- Input Audio -->
+          <g class="svg-node" data-node="input" onclick="selectNode('input')">
+            <rect class="node-box" x="14" y="42" width="104" height="48" rx="6" fill="var(--surface)" stroke="#64748b" stroke-width="1.5" />
+            <text x="66" y="63" text-anchor="middle" font-size="11.5" font-weight="700" fill="var(--fg)">语音输入 a</text>
+            <text x="66" y="79" text-anchor="middle" font-size="10" font-family="monospace" fill="var(--muted)">16kHz Mel-128</text>
+          </g>
+          <!-- Input Text -->
+          <g class="svg-node" data-node="input" onclick="selectNode('input')">
+            <rect class="node-box" x="14" y="118" width="104" height="48" rx="6" fill="var(--surface)" stroke="#64748b" stroke-width="1.5" />
+            <text x="66" y="139" text-anchor="middle" font-size="11.5" font-weight="700" fill="var(--fg)">文本指令 x</text>
+            <text x="66" y="155" text-anchor="middle" font-size="10" font-family="monospace" fill="var(--muted)">&lt;speech&gt; 占位</text>
+          </g>
+
+          <!-- Speech Encoder -->
+          <g class="svg-node" data-node="encoder" onclick="selectNode('encoder')">
+            <rect class="node-box" x="148" y="38" width="130" height="56" rx="6" fill="var(--frozen-soft)" stroke="#64748b" stroke-width="1.6" />
+            <text x="213" y="59" text-anchor="middle" font-size="11.5" font-weight="700" fill="var(--fg)">Whisper-Large-V3</text>
+            <text x="213" y="75" text-anchor="middle" font-size="10" font-family="monospace" fill="var(--muted)">Frozen · d=1280</text>
+            <text x="213" y="88" text-anchor="middle" font-size="9.5" fill="var(--muted)">speech_encoder.py</text>
+          </g>
+
+          <!-- Speech Projector -->
+          <g class="svg-node" data-node="projector" onclick="selectNode('projector')">
+            <rect class="node-box" x="308" y="38" width="130" height="56" rx="6" fill="var(--primary-soft)" stroke="#2563eb" stroke-width="1.6" />
+            <text x="373" y="59" text-anchor="middle" font-size="11.5" font-weight="700" fill="var(--fg)">Speech Projector</text>
+            <text x="373" y="75" text-anchor="middle" font-size="10" font-family="monospace" fill="var(--primary)">2-MLP · k=5 → 4096</text>
+            <text x="373" y="88" text-anchor="middle" font-size="9.5" fill="var(--muted)">S1(1e-3) / S3(2e-5)</text>
+          </g>
+
+          <!-- LLM -->
+          <g class="svg-node active" data-node="llm" onclick="selectNode('llm')">
+            <rect class="node-box" x="474" y="64" width="144" height="72" rx="7" fill="var(--primary-soft)" stroke="#2563eb" stroke-width="2" />
+            <text x="546" y="87" text-anchor="middle" font-size="12.5" font-weight="700" fill="var(--fg)">Qwen3-8B LLM</text>
+            <text x="546" y="104" text-anchor="middle" font-size="10" font-family="monospace" fill="var(--primary)">语义推理器 θ_L</text>
+            <text x="546" y="120" text-anchor="middle" font-size="9.5" fill="var(--muted)">S1/S2 冻结 · S3 lr=2e-6</text>
+          </g>
+
+          <!-- TQGF 1 -->
+          <g class="svg-node" data-node="tqgf" onclick="selectNode('tqgf')">
+            <rect class="node-box" x="656" y="66" width="112" height="68" rx="7" fill="var(--indigo-soft)" stroke="#4f46e5" stroke-width="1.8" />
+            <text x="712" y="89" text-anchor="middle" font-size="12" font-weight="700" fill="var(--fg)">TQGF-1</text>
+            <text x="712" y="105" text-anchor="middle" font-size="10" font-family="monospace" fill="var(--indigo)">4×Proj + 2L Gate</text>
+            <text x="712" y="121" text-anchor="middle" font-size="9.5" fill="var(--muted)">Q=Text · K/V=H</text>
+          </g>
+
+          <!-- Speech Generator -->
+          <g class="svg-node" data-node="speechgen" onclick="selectNode('speechgen')">
+            <rect class="node-box" x="798" y="64" width="128" height="74" rx="7" fill="var(--primary-soft)" stroke="#2563eb" stroke-width="1.8" />
+            <text x="862" y="85" text-anchor="middle" font-size="11.5" font-weight="700" fill="var(--fg)">Speech Unit Gen</text>
+            <text x="862" y="101" text-anchor="middle" font-size="10" font-family="monospace" fill="var(--primary)">Qwen3-0.6B (AR)</text>
+            <text x="862" y="116" text-anchor="middle" font-size="9.5" fill="var(--muted)">12.5Hz · 面部协同梯度</text>
+            <text x="862" y="129" text-anchor="middle" font-size="9.5" fill="var(--muted)">S2(1e-4) / S3(2e-5)</text>
+          </g>
+
+          <!-- Audio Decoder -->
+          <g class="svg-node" data-node="vocoder" onclick="selectNode('vocoder')">
+            <rect class="node-box" x="55" y="206" width="230" height="72" rx="7" fill="var(--frozen-soft)" stroke="#64748b" stroke-width="1.6" />
+            <text x="170" y="229" text-anchor="middle" font-size="12" font-weight="700" fill="var(--fg)">GLM-4-Voice Decoder (Frozen)</text>
+            <text x="170" y="246" text-anchor="middle" font-size="10" font-family="monospace" fill="var(--muted)">ConditionalCFM (10-step) + HiFT-GAN</text>
+            <text x="170" y="263" text-anchor="middle" font-size="9.5" fill="var(--muted)">12.5Hz units → 22.05 kHz WAV</text>
+          </g>
+
+          <!-- TQGF 2 -->
+          <g class="svg-node" data-node="tqgf2" onclick="selectNode('tqgf2')">
+            <rect class="node-box" x="342" y="206" width="176" height="72" rx="7" fill="var(--indigo-soft)" stroke="#4f46e5" stroke-width="1.8" />
+            <text x="430" y="228" text-anchor="middle" font-size="12" font-weight="700" fill="var(--fg)">1D 插值 + TQGF-2</text>
+            <text x="430" y="245" text-anchor="middle" font-size="10" font-family="monospace" fill="var(--indigo)">12.5Hz→30fps (T_y)</text>
+            <text x="430" y="262" text-anchor="middle" font-size="9.5" fill="var(--muted)">Q=Q_y(512d) · K/V=S</text>
+          </g>
+
+          <!-- Blendshape Decoder -->
+          <g class="svg-node" data-node="bsdec" onclick="selectNode('bsdec')">
+            <rect class="node-box" x="552" y="206" width="176" height="72" rx="7" fill="var(--primary-soft)" stroke="#2563eb" stroke-width="1.8" />
+            <text x="640" y="228" text-anchor="middle" font-size="11.5" font-weight="700" fill="var(--fg)">Blendshape Decoder</text>
+            <text x="640" y="245" text-anchor="middle" font-size="10" font-family="monospace" fill="var(--primary)">Periodic RoPE(P=30)</text>
+            <text x="640" y="262" text-anchor="middle" font-size="9.5" fill="var(--muted)">因果并行 Encoder → ARKit-52</text>
+          </g>
+
+          <!-- Renderer -->
+          <g class="svg-node" data-node="render" onclick="selectNode('render')">
+            <rect class="node-box" x="762" y="206" width="164" height="72" rx="7" fill="var(--ok-soft)" stroke="#059669" stroke-width="1.8" />
+            <text x="844" y="228" text-anchor="middle" font-size="11.5" font-weight="700" fill="var(--fg)">3D Avatar Renderer</text>
+            <text x="844" y="245" text-anchor="middle" font-size="10" font-family="monospace" fill="var(--ok)">PyTorch3D + EmoTalk.npz</text>
+            <text x="844" y="262" text-anchor="middle" font-size="9.5" fill="var(--muted)">512×512 30fps · mouthClose=0</text>
+          </g>
+        </svg>
+      </div>
+
+      <!-- Dynamic Module Inspector -->
+      <div class="inspector" id="inspector">
+        <div>
+          <div class="insp-title" id="insp-title">Qwen3-8B 语义推理器 (θ_L) <span class="pill pill-primary">Stage III lr=2e-6</span></div>
+          <div class="insp-row" id="insp-pain"><strong>解决痛点：</strong>让大模型专注高层语义理解与指令跟随，避免直接从稀疏语义隐状态回归 30 fps 稠密面部运动。</div>
+          <div class="insp-row" id="insp-code"><strong>源码定位：</strong><code>ex_omni/model/language_model/llava_her_qwen.py</code> (L50–273) &amp; <code>generation.py</code></div>
+          <div class="insp-row" id="insp-stat"><strong>关键指标：</strong>文本 QA 较原始 Qwen3-8B 仅降 <code>0.12</code>（4.82→4.70），但占整体 RTF <code>2.158</code> 的主要耗时。</div>
+        </div>
+        <div>
+          <div style="font-size:12px;font-weight:600;color:var(--muted)">核心公式 / 源码实现机制</div>
+          <div class="insp-formula" id="insp-formula">H = [h_1, ..., h_{T_lr}] ∈ R^{T_lr × 4096}
+p(t_{i+1} | t_{1:i}, X) = Softmax(W_o h_i)
+# 推理时提取每步末层隐状态送入 SpeechGenerator</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 3. INTERACTIVE QUANTITATIVE CHARTS -->
+  <section id="experiments">
+    <div class="sec-head">
+      <h2><span class="sec-num">03</span>交互式定量实验与消融图表（全量零基线坐标，精确复述论文）</h2>
+      <span class="sec-desc">所有条形图严格从 0 起算不截断坐标轴 · 同步呈现优势与短板</span>
+    </div>
+    <div class="panel-box">
+      <div class="tab-bar">
+        <button class="tab-btn active" onclick="showExpTab('exp-s2f', this)">受控 S2F &amp; 人工偏好 (Table 2–3)</button>
+        <button class="tab-btn" onclick="showExpTab('exp-tqgf', this)">TQGF 关键消融 (Table 6)</button>
+        <button class="tab-btn" onclick="showExpTab('exp-vb', this)">VoiceBench 能力保留 (Table 4)</button>
+        <button class="tab-btn" onclick="showExpTab('exp-lat', this)">时延拆解 &amp; 动力学诊断 (Table 7–8)</button>
+      </div>
+
+      <!-- TAB 1: Controlled S2F & Human Preference -->
+      <div id="exp-s2f" class="tab-pane active">
+        <div class="chart-grid-2">
+          <div class="chart-card">
+            <div class="chart-title">CommonEval S2F 唇音同步置信度 Sync-C ↑（固定相同语音）</div>
+            <div class="chart-sub">范围 0–6.5 · 蓝色为 Ex-Omni 原生分支，灰色为伪标签教师级联</div>
+            <div id="chart-syncc"></div>
+          </div>
+          <div class="chart-card">
+            <div class="chart-title">CommonEval S2F 人工首选偏好率 ↑ 与平局率（%）</div>
+            <div class="chart-sub">范围 0%–65% · 浅色虚框为 Tie 平局率（Ex-Omni 21.6% vs 教师 21.1%）</div>
+            <div id="chart-human"></div>
+          </div>
+        </div>
+        <div class="tbl-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>方法（固定相同 Ex-Omni 上游生成语音）</th>
+                <th class="num">S2F Alpaca Sync-D↓ / C↑</th>
+                <th class="num">S2F Common Sync-D↓ / C↑</th>
+                <th class="num">T2F Alpaca Sync-D↓ / C↑</th>
+                <th class="num">T2F Common Sync-D↓ / C↑</th>
+                <th class="num">人工偏好↑ (Tie)</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>Ex-Omni + Audio2Face-3D（伪标签教师）</td>
+                <td class="num">8.928 / 5.775</td><td class="num">8.921 / 5.699</td>
+                <td class="num">8.913 / 5.669</td><td class="num">8.896 / 5.741</td>
+                <td class="num">55.8% (21.1%)</td>
+              </tr>
+              <tr class="row-hl">
+                <td>Ex-Omni（原生 Blendshape 分支）</td>
+                <td class="num">9.233 / 5.385</td><td class="num">9.212 / 5.363</td>
+                <td class="num">9.313 / 5.236</td><td class="num">9.239 / 5.403</td>
+                <td class="num">41.8% (21.6%)</td>
+              </tr>
+              <tr>
+                <td>Ex-Omni + EmoTalk</td>
+                <td class="num">10.758 / 4.321</td><td class="num">10.416 / 3.710</td>
+                <td class="num">10.534 / 4.319</td><td class="num">10.418 / 3.490</td>
+                <td class="num">1.9% (1.8%)</td>
+              </tr>
+              <tr>
+                <td>Ex-Omni + UniTalker-B-D3</td>
+                <td class="num">10.946 / 3.882</td><td class="num">11.117 / 2.900</td>
+                <td class="num">10.893 / 3.708</td><td class="num">10.792 / 3.130</td>
+                <td class="num">0.3% (1.3%)</td>
+              </tr>
+              <tr>
+                <td>Ex-Omni + UniTalker-B-D6</td>
+                <td class="num">10.701 / 4.343</td><td class="num">10.668 / 3.516</td>
+                <td class="num">10.786 / 4.049</td><td class="num">10.334 / 3.771</td>
+                <td class="num">0.2% (1.1%)</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- TAB 2: TQGF Ablation -->
+      <div id="exp-tqgf" class="tab-pane">
+        <div class="chart-grid-2">
+          <div class="chart-card">
+            <div class="chart-title">TQGF 消融：唇音同步 Sync-C ↑（范围 0–6.0）</div>
+            <div class="chart-sub">直接特征拼接（Concat）引入跨模态噪声，表现显著差于单模态输入</div>
+            <div id="chart-tqgf-sync"></div>
+          </div>
+          <div class="chart-card">
+            <div class="chart-title">TQGF 消融：生成语音质量 UTMOS ↑（范围 0–5.0）</div>
+            <div class="chart-sub">门控注入不仅提升口型同步，也同步改善声学质量（+0.362 至 +0.555）</div>
+            <div id="chart-tqgf-utmos"></div>
+          </div>
+        </div>
+        <div class="tbl-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>消融配置 (Table 6)</th>
+                <th class="num">Sync-D ↓</th>
+                <th class="num">Sync-C ↑ (Δ)</th>
+                <th class="num">QA Score (1–5) ↑</th>
+                <th class="num">UTMOS ↑ (Δ)</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr class="row-hl">
+                <td>Ex-Omni（完整 TQGF）</td>
+                <td class="num">9.233</td><td class="num">5.385 (基准)</td>
+                <td class="num">4.31</td><td class="num">4.523 (基准)</td>
+              </tr>
+              <tr>
+                <td>w/o TQGF（仅离散 speech tokens）</td>
+                <td class="num">9.591</td><td class="num">4.826 (-0.559)</td>
+                <td class="num">4.29</td><td class="num">4.161 (-0.362)</td>
+              </tr>
+              <tr>
+                <td>w/o TQGF（仅 hidden features）</td>
+                <td class="num">9.475</td><td class="num">4.768 (-0.617)</td>
+                <td class="num">4.23</td><td class="num">3.968 (-0.555)</td>
+              </tr>
+              <tr>
+                <td>w/o TQGF（直接特征拼接 concatenation）</td>
+                <td class="num">10.209</td><td class="num">4.043 (-1.342)</td>
+                <td class="num">4.27</td><td class="num">4.136 (-0.387)</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- TAB 3: VoiceBench -->
+      <div id="exp-vb" class="tab-pane">
+        <div class="chart-grid-2">
+          <div class="chart-card">
+            <div class="chart-title">VoiceBench Overall 综合得分 ↑（范围 0–80）</div>
+            <div class="chart-sub">Ex-Omni 在新增原生 3D 面部生成的同时保持总分第 2</div>
+            <div id="chart-vb-overall"></div>
+          </div>
+          <div class="chart-card">
+            <div class="chart-title">Ex-Omni vs Qwen2.5-Omni-7B 分项对比（%）</div>
+            <div class="chart-sub">BBH/IFEval 领先，但 MMSU/OBQA/AdvBench 存在明显知识与安全短板</div>
+            <div id="chart-vb-sub"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 4: Latency & Motion Dynamics -->
+      <div id="exp-lat" class="tab-pane">
+        <div class="chart-grid-2">
+          <div class="chart-card">
+            <div class="chart-title">平均面部分支延迟 Avg Face Latency (ms) ↓（范围 0–130 ms）</div>
+            <div class="chart-sub">NVIDIA H20 · 原生非自回归分支 12 ms（较外部 S2F 级联降约 89%）</div>
+            <div id="chart-lat"></div>
+          </div>
+          <div class="chart-card">
+            <div class="chart-title">二阶加速度诊断 Acc-L2（Appendix Table 8，范围 0–0.15）</div>
+            <div class="chart-sub">诚实短板：Ex-Omni 达 0.1317（教师 0.0434 的 3.03×），提示存在高频抖动风险</div>
+            <div id="chart-acc"></div>
+          </div>
+        </div>
+        <div class="callout">
+          <strong>客观说明：</strong>尽管原生面部分支延迟仅 <code class="mono">0.012s</code>，但四组系统共享相同的 Qwen3-8B + 语音生成主干，在单卡 96GB NVIDIA H20 上 <strong>Overall RTF 均为 <code class="mono">2.158</code>（&gt; 1.0，非实时）</strong>，且源码 <code>blendshape_utils.py</code> 中速度平滑项 <code>L_vel</code> 被注释置零。
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 4. OPEN-SOURCE OUTPUT & REPRODUCTION DASHBOARD -->
+  <section id="reproduction">
+    <div class="sec-head">
+      <h2><span class="sec-num">04</span>开源工程产出矩阵 &amp; 实机复现状态看板</h2>
+      <span class="sec-desc">严格区分“已验证事实”与“硬性阻塞” · 绝不伪造推理结果</span>
+    </div>
+    <div class="panel-box">
+      <div class="repro-grid">
+        <!-- Left: What Open-Source Provides -->
+        <div>
+          <h3 style="margin:0 0 10px;font-size:13.5px">开源工程（Tencent/Ex-Omni）实际提供了什么？</h3>
+          <div class="status-list">
+            <div class="status-item">
+              <div class="status-item-main">
+                <div class="status-item-title">Gradio 推理 Demo (<code>app.py</code>) 与全套模型源码</div>
+                <div class="status-item-sub">含 <code>ex_omni/</code>、<code>cosyvoice/</code>、<code>matcha/</code>，支持文本/语音 → 文本+WAV+ARKit-52+MP4。</div>
+              </div>
+              <span class="pill pill-ok">已开源</span>
+            </div>
+            <div class="status-item">
+              <div class="status-item-main">
+                <div class="status-item-title">3D 头像模板资产 (<code>asset/EmoTalk.npz</code>, 7.7 MB)</div>
+                <div class="status-item-sub">6,191 顶点 / 12,346 面 / 52 维 ARKit Blendshape；渲染时硬编码 <code>mouthClose=0</code>。</div>
+              </div>
+              <span class="pill pill-ok">已随库附带</span>
+            </div>
+            <div class="status-item">
+              <div class="status-item-main">
+                <div class="status-item-title">主模型预训练权重 (<code>tencent/Ex-Omni</code>, ~22 GB+)</div>
+                <div class="status-item-sub">实测 HF 返回 <code>Access to model tencent/Ex-Omni is restricted</code>，需登录申请权限与 <code>HF_TOKEN</code>。</div>
+              </div>
+              <span class="pill pill-err">Gated 受限</span>
+            </div>
+            <div class="status-item">
+              <div class="status-item-main">
+                <div class="status-item-title">弱监督数据集 (<code>InstructS2SF-1200K</code>)</div>
+                <div class="status-item-sub">1M TTSF + 200K S2SF 托管于 Hugging Face Datasets。</div>
+              </div>
+              <span class="pill pill-primary">已发布</span>
+            </div>
+            <div class="status-item">
+              <div class="status-item-main">
+                <div class="status-item-title">三阶段训练脚本 &amp; VoiceBench/SyncNet 评测脚本</div>
+                <div class="status-item-sub">官方仓库仅提供推理部署代码，不含训练与论文指标复现脚本。</div>
+              </div>
+              <span class="pill pill-warn">未开源</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right: Local & Remote Verification Matrix -->
+        <div>
+          <h3 style="margin:0 0 10px;font-size:13.5px">本机 Apple M4 实测结果与远端节点状态</h3>
+          <div class="status-list">
+            <div class="status-item">
+              <div class="status-item-main">
+                <div class="status-item-title">兼容依赖安装（<code>.venv</code> Python 3.10.20, PyTorch 2.7.0）</div>
+                <div class="status-item-sub">102 个包安装成功（含 <code>transformers==4.52.4</code>, <code>diffusers==0.27.2</code>, <code>gradio==5.49.1</code>）</div>
+                <div class="mini-bar-wrap"><div class="mini-bar" style="width:100%;background:var(--ok)"></div></div>
+              </div>
+              <span class="pill pill-ok mono">PASS</span>
+            </div>
+            <div class="status-item">
+              <div class="status-item-main">
+                <div class="status-item-title">6 项核心模块白盒前向 / 损失 / 资产校验（随机初始化）</div>
+                <div class="status-item-sub"><code>EmoTalk.npz</code> · <code>SpeechProjector</code> (CPU/MPS) · <code>BlendshapeGenerator</code> (CPU &amp; MPS Fallback → <code>(1,60,52)</code>) · <code>BlendShapeLoss</code> (<code>0.3735</code>) · <code>vocab_16K.yaml</code> · <code>LlavaHerQwen3</code></div>
+                <div class="mini-bar-wrap"><div class="mini-bar" style="width:100%;background:var(--ok)"></div></div>
+              </div>
+              <span class="pill pill-ok mono">6/6 PASS</span>
+            </div>
+            <div class="status-item">
+              <div class="status-item-main">
+                <div class="status-item-title">本机端到端 <code>app.py</code> 与 PyTorch3D 渲染</div>
+                <div class="status-item-sub">硬阻塞：<code>torch==2.7.0+cu126</code> 不可解、<code>app.py</code> 7 处硬编码 CUDA、无 macOS ARM64 <code>pytorch3d</code> wheel、16 GB 内存不足以加载 ~22 GB+ 权重。</div>
+                <div class="mini-bar-wrap"><div class="mini-bar" style="width:20%;background:var(--err)"></div></div>
+              </div>
+              <span class="pill pill-err mono">BLOCKED</span>
+            </div>
+            <div class="status-item">
+              <div class="status-item-main">
+                <div class="status-item-title">远端 8×RTX 4090 节点 (<code>thu-node54-hts2</code>) 实机复现</div>
+                <div class="status-item-sub">目标节点全盘告急（<code>/mnt/nas2</code> 1 MB、<code>/local_nvme</code> 0、<code>/</code> 13 GB），暂挂起；已备好 <code>reproduce_cuda.sh</code>，待清盘 + <code>HF_TOKEN</code> 后即可一键运行。</div>
+                <div class="mini-bar-wrap"><div class="mini-bar" style="width:50%;background:var(--warn)"></div></div>
+              </div>
+              <span class="pill pill-warn mono">PENDING</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Collapsible Raw Logs (Closed by default) -->
+      <details class="log-box">
+        <summary>展开查看原始实测终端日志（本机 Apple M4 依赖解析 / HF Gated 报错 / 6 项核心模块烟雾测试）</summary>
+        <pre># 1. 官方 requirements.txt 解析失败（macOS ARM64）
+$ uv pip install --python .venv/bin/python -r Ex-Omni/requirements.txt --dry-run
+  x No solution found when resolving dependencies:
+  `-&gt; Because there is no version of torch==2.7.0+cu126 and you require torch==2.7.0+cu126,
+      we can conclude that your requirements are unsatisfiable.
+
+# 2. Hugging Face 主权重仓库受限访问实测
+$ curl -s -A "huggingface_hub/0.36.2" "https://hf-mirror.com/tencent/Ex-Omni/raw/main/config.json"
+Access to model tencent/Ex-Omni is restricted. You must have access to it and be authenticated to access it. Please log in.
+
+# 3. 本机 Apple M4 独立 .venv 模块级烟雾测试（PyTorch 2.7.0, Python 3.10.20）
+Python: 3.10.20 | PyTorch: 2.7.0 | CUDA: False | MPS: True
+[BLOCKED] ex_omni.render_utils import failed: ModuleNotFoundError: No module named 'pytorch3d'
+[OK] asset/EmoTalk.npz keys: ['meanshape', 'faces', 'blendshape', 'bs_names']
+     meanshape=(6191, 3), faces=(12346, 3), blendshape=(52, 6191, 3), num_bs=52, bs_names[26]=mouthClose
+[OK] EncoderProjectorConcat CPU: (1, 50, 1280) -&gt; (1, 10, 4096)
+[OK] EncoderProjectorConcat MPS: (1, 10, 4096), finite=True
+[OK] BlendshapeGenerator CPU: units=(1, 25) -&gt; expected_frames=60, pred=(1, 60, 52), finite=True
+# 注：MPS 未开回退时报 NotImplementedError: aten::_nested_tensor_from_mask_left_aligned
+[OK] BlendshapeGenerator MPS (w/ PYTORCH_ENABLE_MPS_FALLBACK=1): pred=(1, 60, 52), finite=True
+[OK] BlendShapeLoss CPU forward: loss=0.373527
+[OK] cosyvoice/vocab_16K.yaml loaded keys: ['sample_rate', 'text_encoder_input_size', 'llm_input_size', 'llm_output_size', 'spk_embed_dim', 'flow', 'hift']
+[OK] LlavaHerQwen3ForCausalLM imported, model_type= llava_her_qwen3</pre>
+      </details>
+    </div>
+  </section>
+
+  <!-- 5. CRITIQUE & LIMITATIONS (2x2) -->
+  <section id="critique">
+    <div class="sec-head">
+      <h2><span class="sec-num">05</span>批判性分析与局限性边界</h2>
+      <span class="sec-desc">审稿视角 · 结合论文自述局限与源码核验发现</span>
+    </div>
+    <div class="grid-2x2">
+      <div class="point-card">
+        <div class="point-head"><span class="point-badge" style="background:var(--warn-soft);color:var(--warn)">局限 01</span><span class="point-title">整链路非实时（RTF = 2.158）</span></div>
+        <div style="font-size:12.6px;color:var(--fg-soft)">即使在 96 GB NVIDIA H20 上，整链路 RTF 仍高于 1.0；开源 <code>app.py</code> 中 <code>streaming_unit_gen=False</code>，尚未实现全双工流式边说边动。</div>
+      </div>
+      <div class="point-card">
+        <div class="point-head"><span class="point-badge" style="background:var(--warn-soft);color:var(--warn)">局限 02</span><span class="point-title">弱监督天花板与偏中性表达</span></div>
+        <div style="font-size:12.6px;color:var(--fg-soft)">1.2M 伪标签全由单音色 TTS + Audio2Face-3D 生成，QA 语音情绪偏中性，侧重口型同步而非丰富微表情或 6-DoF 头部姿态，且缺少真实 3D 动捕 LVE/FDD 评测。</div>
+      </div>
+      <div class="point-card">
+        <div class="point-head"><span class="point-badge" style="background:var(--warn-soft);color:var(--warn)">局限 03</span><span class="point-title">高频抖动与跨模板重定向补丁</span></div>
+        <div style="font-size:12.6px;color:var(--fg-soft)">源码注释掉速度平滑项 <code>L_vel=0</code>，导致 <code>Acc-L2</code> 为教师 3 倍以上；且 <code>app.py</code> 渲染 EmoTalk 网格时被迫硬编码 <code>mouthClose=0</code> 规避嘴唇过闭伪影。</div>
+      </div>
+      <div class="point-card">
+        <div class="point-head"><span class="point-badge" style="background:var(--warn-soft);color:var(--warn)">局限 04</span><span class="point-title">知识与安全对齐折损</span></div>
+        <div style="font-size:12.6px;color:var(--fg-soft)">VoiceBench 上 MMSU (<code>46.03</code>)、OBQA (<code>56.70</code>)、AdvBench (<code>87.12</code>) 明显落后于 Qwen2.5-Omni-7B，Stage III 需 2 epoch 早停防止基座遗忘。</div>
+      </div>
+    </div>
+  </section>
+
+</div>
+
+<script>
+  // 1. Theme toggle
+  function toggleTheme() {
+    const html = document.documentElement;
+    const next = html.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+    html.setAttribute('data-theme', next);
+    document.getElementById('themeToggle').textContent = next === 'dark' ? '☀️ 浅色模式' : '🌙 深色模式';
+  }
+
+  // 2. Interactive Architecture Inspector
+  const NODE_DATA = {
+    input: {
+      title: '多模态指令输入 (语音 a / 文本 x)',
+      badge: 'Input Layer',
+      pain: '统一处理纯文本、纯语音或语音+文本混合指令，避免为不同输入模态维护独立管线。',
+      code: 'app.py (L227–304) & ex_omni/model/llava_her_arch.py (L69–199)',
+      stat: '语音重采样至 16 kHz 提取 128 维 Mel 谱；文本中以 <speech> (SPEECH_TOKEN_INDEX = -300) 占位。',
+      formula: 'X = X_l (仅文本) | X_s (仅语音) | [X_l; X_s] (语音+文本)\n# prepare_inputs_labels_for_multimodal 自动替换 -300 占位符'
+    },
+    encoder: {
+      title: 'Whisper-Large-V3 语音编码器 (θ_E)',
+      badge: 'Frozen (S1/S2/S3)',
+      pain: '提供鲁棒的开放域声学与语音语义特征，全程冻结防止灾难性遗忘与显存暴涨。',
+      code: 'ex_omni/model/speech_encoder/speech_encoder.py (L32–122)',
+      stat: '隐层维度 d_model=1280，卷积步长 input_stride=2；权重已打包进主模型 safetensors。',
+      formula: 'E_out = WhisperEncoder(Mel_128) ∈ R^{T_e × 1280}\nT_e = (T_mel + 1) // 2'
+    },
+    projector: {
+      title: 'EncoderProjectorConcat 语音投影器 (θ_P)',
+      badge: 'Stage I (1e-3) · Stage III (2e-5)',
+      pain: '压缩语音帧率以匹配 LLM 上下文长度，并将 1280 维声学特征对齐至 Qwen3-8B 的 4096 维词嵌入空间。',
+      code: 'ex_omni/model/speech_projector/speech_projector.py (L8–30)',
+      stat: '本机 M4 实测：(1, 50, 1280) → (1, 10, 4096)，CPU 与 MPS 均 PASS。',
+      formula: 'X_s = Linear_2(ReLU(Linear_1(Concat_k(E_out))))\n# k=5 下采样：1280×5 → 2048 → 4096'
+    },
+    llm: {
+      title: 'Qwen3-8B 语义推理器 (θ_L)',
+      badge: 'Stage I/II 冻结 · Stage III (2e-6)',
+      pain: '让大模型专注高层语义理解与指令跟随，避免直接从稀疏语义隐状态回归 30 fps 稠密面部运动。',
+      code: 'ex_omni/model/language_model/llava_her_qwen.py (L50–273) & generation.py',
+      stat: '文本 QA 较原始 Qwen3-8B 仅降 0.12（4.82→4.70），但占整体 RTF 2.158 的主要耗时。',
+      formula: 'H = [h_1, ..., h_{T_lr}] ∈ R^{T_lr × 4096}\np(t_{i+1} | t_{1:i}, X) = Softmax(W_o h_i)\n# 推理时提取每步末层隐状态送入 SpeechGenerator'
+    },
+    tqgf: {
+      title: 'TQGF-1：文本-语音门控融合接口',
+      badge: '2-Layer Gated Cross-Attn',
+      pain: '将 Qwen3-8B 的高层语义受控注入语音生成器，相比直接特征拼接可避免 Sync-C 暴跌 -1.342。',
+      code: 'ex_omni/model/speech_generator/speech_generator.py (L66–147, L381–391)',
+      stat: 'dim=1024, depth=2, heads=16, dim_head=256；源码为无偏置 head-specific elementwise 门控 + Pre-LN FFN。',
+      formula: 'C_4x = Rearrange(MLP(H), "b n (d 4) -> b (4n) d")\nFuse(Q, C) = Q + σ(LN(Q) W_g) ⊙ CrossAttn(LN(Q), LN(C))'
+    },
+    speechgen: {
+      title: '带面部协同监督的语音单元生成器 (θ_U)',
+      badge: 'Qwen3-0.6B · S2(1e-4)/S3(2e-5)',
+      pain: '生成 12.5 Hz 离散语音单元作为显式时间脚手架，同时接收下游 Blendshape 解码器反传梯度以隐式编码口型/面部线索。',
+      code: 'ex_omni/model/speech_generator/speech_generator.py (L335–686)',
+      stat: '词表 16384+3，RAS 采样 (top_p=0.8, top_k=25)，硬上限 max_speech_tokens=750；Avg Speech TTFT 0.029s。',
+      formula: 'p(u_{1:T_u} | H̃) = Π p(u_j | u_{<j}, H̃)\n# 同时缓存每步末层隐状态 S ∈ R^{T_u × 1024} 供给下游面部解码'
+    },
+    vocoder: {
+      title: 'GLM-4-Voice 波形解码器 (AudioDecoder)',
+      badge: 'Frozen (不参与训练)',
+      pain: '将 12.5 Hz 离散语音单元高保真合成为 22.05 kHz 连续波形，与 3D 面部动画并行解码。',
+      code: 'ex_omni/flow_inference.py (L62–136) & cosyvoice/vocab_16K.yaml',
+      stat: '本机 M4 实测 vocab_16K.yaml 实例化 PASS；AlpacaEval UTMOS 4.523，CommonEval S-T WER 3.54。',
+      formula: 'u (12.5Hz) → BlockConformer → InterpolateRegulator\n→ ConditionalCFM (10-step Euler) → HiFT-GAN → 22.05kHz WAV'
+    },
+    tqgf2: {
+      title: '帧率对齐插值 + TQGF-2（面部接口）',
+      badge: '12.5 Hz → 30 fps',
+      pain: '弥合 12.5 Hz 语音单元与 30 fps 视频帧率差异：以插值后的语音单元为 Query 锁死口型时间轴，门控注入语音生成器隐状态 S。',
+      code: 'ex_omni/model/blendshape_generator/blendshape_generator.py (L320–350)',
+      stat: 'dim=512, depth=2, heads=8, dim_head=64；25 units → floor(25/12.5×30) = 60 frames。',
+      formula: 'T_y = floor(N_u / 12.5 × 30)\nQ_y = LinearInterp(Emb(u), size=T_y) ∈ R^{T_y × 512}\nH_f = TQGF_2(Q=Q_y, K/V=Proj(S))'
+    },
+    bsdec: {
+      title: '非自回归 Blendshape 解码器 (θ_F)',
+      badge: 'S2(1e-4) · S3(2e-5)',
+      pain: '一次前向并行预测整段 ARKit-52 系数，将面部延迟从级联 0.105–0.117s 压低至 0.012s。',
+      code: 'ex_omni/model/blendshape_generator/blendshape_generator.py (L12–121, L205–402)',
+      stat: '本机 M4 CPU 与 MPS (开启 FALLBACK) 实测 (1,25) → (1,60,52) PASS；源码 L_vel=0 仅用帧级 MSE。',
+      formula: 'H_pos = PeriodicRoPE(H_f, period=30)\nŷ_{1:T_y} = MLP_head(CausalTransformerEncoder(H_pos)) ∈ R^{T_y × 52}\nL_bs = mean_i mean_t ||ŷ_t - y_t||_2^2'
+    },
+    render: {
+      title: 'PyTorch3D 头像渲染与音画封装',
+      badge: 'EmoTalk.npz · 512×512 30fps',
+      pain: '将 52 维 ARKit Blendshape 系数驱动 3D 网格形变并渲染为带语音的 MP4 视频。',
+      code: 'ex_omni/render_utils.py (L140–360) & app.py (L246–263)',
+      stat: '6,191 顶点 / 12,346 面；注意 app.py L255 硬编码 bs_weights[:, 26] = 0.0 (mouthClose) 避免闭合伪影。',
+      formula: 'V_t = meanshape + Σ_{k=1}^{52} w_{t,k} · ΔB_k\n# 正交相机 + HardPhongShader → ffmpeg libx264 + AAC 封装'
+    }
+  };
+
+  function selectNode(key) {
+    document.querySelectorAll('.svg-node').forEach(n => n.classList.remove('active'));
+    document.querySelectorAll(`.svg-node[data-node="${key}"]`).forEach(n => n.classList.add('active'));
+    const d = NODE_DATA[key];
+    document.getElementById('insp-title').innerHTML = `${d.title} <span class="pill pill-primary">${d.badge}</span>`;
+    document.getElementById('insp-pain').innerHTML = `<strong>解决痛点：</strong>${d.pain}`;
+    document.getElementById('insp-code').innerHTML = `<strong>源码定位：</strong><code>${d.code}</code>`;
+    document.getElementById('insp-stat').innerHTML = `<strong>实测/论文指标：</strong>${d.stat}`;
+    document.getElementById('insp-formula').textContent = d.formula;
+  }
+
+  // 3. Tabs
+  function showExpTab(id, btn) {
+    document.querySelectorAll('.tab-pane').forEach(p => p.classList.remove('active'));
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    document.getElementById(id).classList.add('active');
+    btn.classList.add('active');
+  }
+
+  // 4. Pure SVG Horizontal Bar Chart Renderer (strictly zero-based x-axis)
+  function renderHBar(containerId, items, maxVal, unit = '', decimals = 3) {
+    const rowH = 30, padL = 165, padR = 64, padT = 8, padB = 22;
+    const width = 460;
+    const plotW = width - padL - padR;
+    const height = padT + items.length * rowH + padB;
+    const ticks = [0, maxVal * 0.25, maxVal * 0.5, maxVal * 0.75, maxVal];
+
+    let svg = `<svg viewBox="0 0 ${width} ${height}" style="width:100%;height:auto;display:block">`;
+    // Grid lines
+    ticks.forEach(t => {
+      const x = padL + (t / maxVal) * plotW;
+      svg += `<line x1="${x}" y1="${padT}" x2="${x}" y2="${height - padB}" stroke="var(--border)" stroke-dasharray="${t===0?'':'2 2'}" />`;
+      const lbl = unit === '%' ? `${Math.round(t)}%` : (maxVal >= 20 ? Math.round(t) : t.toFixed(1));
+      svg += `<text x="${x}" y="${height - 6}" text-anchor="middle" font-size="9.5" font-family="ui-monospace,monospace" fill="var(--muted)">${lbl}</text>`;
+    });
+
+    items.forEach((it, idx) => {
+      const y = padT + idx * rowH;
+      const barW = Math.max(0, (it.val / maxVal) * plotW);
+      const color = it.color || '#64748b';
+      const fw = it.bold ? '700' : '500';
+      svg += `<text x="${padL - 8}" y="${y + 16}" text-anchor="end" font-size="11" font-weight="${fw}" fill="var(--fg)">${it.label}</text>`;
+      svg += `<rect x="${padL}" y="${y + 5}" width="${barW}" height="16" rx="3" fill="${color}" opacity="${it.bold ? 0.95 : 0.78}" />`;
+      if (it.extraVal) {
+        const extraW = (it.extraVal / maxVal) * plotW;
+        svg += `<rect x="${padL + barW}" y="${y + 7}" width="${extraW}" height="12" rx="2" fill="none" stroke="${color}" stroke-dasharray="3 2" stroke-width="1.2" />`;
+      }
+      const valTxt = unit === '%' ? `${it.val.toFixed(1)}%` : (unit === 'ms' ? `${it.val} ms` : it.val.toFixed(decimals));
+      svg += `<text x="${padL + barW + 6}" y="${y + 16}" font-size="10.5" font-weight="${fw}" font-family="ui-monospace,monospace" fill="var(--fg)">${valTxt}</text>`;
+    });
+    svg += `</svg>`;
+    document.getElementById(containerId).innerHTML = svg;
+  }
+
+  // Render all charts (strictly from 0)
+  renderHBar('chart-syncc', [
+    { label: '+ Audio2Face-3D (教师)', val: 5.699, color: '#64748b' },
+    { label: 'Ex-Omni (原生)', val: 5.363, color: '#2563eb', bold: true },
+    { label: '+ EmoTalk', val: 3.710, color: '#94a3b8' },
+    { label: '+ UniTalker-B-D6', val: 3.516, color: '#94a3b8' },
+    { label: '+ UniTalker-B-D3', val: 2.900, color: '#94a3b8' }
+  ], 6.5, '', 3);
+
+  renderHBar('chart-human', [
+    { label: '+ Audio2Face-3D (教师)', val: 55.8, color: '#64748b' },
+    { label: 'Ex-Omni (原生)', val: 41.8, color: '#2563eb', bold: true },
+    { label: '+ EmoTalk', val: 1.9, color: '#94a3b8' },
+    { label: '+ UniTalker-B-D3', val: 0.3, color: '#94a3b8' },
+    { label: '+ UniTalker-B-D6', val: 0.2, color: '#94a3b8' }
+  ], 65, '%', 1);
+
+  renderHBar('chart-tqgf-sync', [
+    { label: 'Ex-Omni (完整 TQGF)', val: 5.385, color: '#2563eb', bold: true },
+    { label: 'w/o TQGF (仅 Units)', val: 4.826, color: '#64748b' },
+    { label: 'w/o TQGF (仅 Hidden)', val: 4.768, color: '#64748b' },
+    { label: 'w/o TQGF (直接拼接)', val: 4.043, color: '#dc2626' }
+  ], 6.0, '', 3);
+
+  renderHBar('chart-tqgf-utmos', [
+    { label: 'Ex-Omni (完整 TQGF)', val: 4.523, color: '#2563eb', bold: true },
+    { label: 'w/o TQGF (仅 Units)', val: 4.161, color: '#64748b' },
+    { label: 'w/o TQGF (直接拼接)', val: 4.136, color: '#64748b' },
+    { label: 'w/o TQGF (仅 Hidden)', val: 3.968, color: '#dc2626' }
+  ], 5.0, '', 3);
+
+  renderHBar('chart-vb-overall', [
+    { label: 'Qwen2.5-Omni-7B', val: 70.42, color: '#64748b' },
+    { label: 'Ex-Omni (含3D面部)', val: 65.53, color: '#2563eb', bold: true },
+    { label: 'VITA-1.5', val: 64.53, color: '#94a3b8' },
+    { label: 'VITA-1.0', val: 56.48, color: '#94a3b8' },
+    { label: 'LLaMA-Omni', val: 41.12, color: '#94a3b8' },
+    { label: 'SLAM-Omni', val: 35.30, color: '#94a3b8' },
+    { label: 'Mini-Omni2', val: 33.49, color: '#94a3b8' },
+    { label: 'Moshi', val: 29.51, color: '#94a3b8' }
+  ], 80, '', 2);
+
+  renderHBar('chart-vb-sub', [
+    { label: 'BBH (Ex-Omni)', val: 61.10, color: '#059669', bold: true },
+    { label: 'BBH (Qwen2.5-7B)', val: 60.80, color: '#94a3b8' },
+    { label: 'IFEval (Ex-Omni)', val: 55.72, color: '#059669', bold: true },
+    { label: 'IFEval (Qwen2.5-7B)', val: 52.87, color: '#94a3b8' },
+    { label: 'OBQA (Ex-Omni)', val: 56.70, color: '#d97706', bold: true },
+    { label: 'OBQA (Qwen2.5-7B)', val: 81.10, color: '#64748b' },
+    { label: 'MMSU (Ex-Omni)', val: 46.03, color: '#d97706', bold: true },
+    { label: 'MMSU (Qwen2.5-7B)', val: 61.32, color: '#64748b' }
+  ], 100, '', 2);
+
+  renderHBar('chart-lat', [
+    { label: 'Ex-Omni (原生分支)', val: 12, color: '#059669', bold: true },
+    { label: '+ UniTalker-B-D3', val: 105, color: '#94a3b8' },
+    { label: '+ EmoTalk', val: 110, color: '#94a3b8' },
+    { label: '+ UniTalker-B-D6', val: 117, color: '#94a3b8' }
+  ], 130, 'ms', 0);
+
+  renderHBar('chart-acc', [
+    { label: '+ Audio2Face-3D (教师)', val: 0.0434, color: '#059669' },
+    { label: '+ UniTalker-B-D3', val: 0.0618, color: '#94a3b8' },
+    { label: '+ UniTalker-B-D6', val: 0.0629, color: '#94a3b8' },
+    { label: '+ EmoTalk', val: 0.1109, color: '#94a3b8' },
+    { label: 'Ex-Omni (L_vel=0)', val: 0.1317, color: '#dc2626', bold: true }
+  ], 0.15, '', 4);
+</script>
+</body>
+</html>

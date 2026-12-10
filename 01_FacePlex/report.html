@@ -1,0 +1,1235 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FacePlex (arXiv:2606.30145v2) — 交互式学术精读与 RTX 4090 PoC 报告</title>
+  <style>
+    :root {
+      --bg: #f4f6f9;
+      --surface: #ffffff;
+      --surface-alt: #f8fafc;
+      --fg: #0f172a;
+      --muted: #64748b;
+      --border: #e2e8f0;
+      --primary: #2563eb;
+      --primary-soft: rgba(37, 99, 235, 0.10);
+      --indigo: #4f46e5;
+      --indigo-soft: rgba(79, 70, 229, 0.10);
+      --ok: #059669;
+      --ok-soft: rgba(5, 150, 105, 0.11);
+      --warn: #d97706;
+      --warn-soft: rgba(217, 119, 6, 0.11);
+      --err: #dc2626;
+      --err-soft: rgba(220, 38, 38, 0.10);
+      --frozen: #475569;
+      --frozen-soft: rgba(71, 85, 105, 0.10);
+      --bar-bg: #e2e8f0;
+      --shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+    }
+    [data-theme="dark"] {
+      --bg: #0b1120;
+      --surface: #111827;
+      --surface-alt: #1e293b;
+      --fg: #f1f5f9;
+      --muted: #94a3b8;
+      --border: #1f2937;
+      --primary: #60a5fa;
+      --primary-soft: rgba(96, 165, 250, 0.14);
+      --indigo: #818cf8;
+      --indigo-soft: rgba(129, 140, 248, 0.14);
+      --ok: #34d399;
+      --ok-soft: rgba(52, 211, 153, 0.14);
+      --warn: #fbbf24;
+      --warn-soft: rgba(251, 191, 36, 0.14);
+      --err: #f87171;
+      --err-soft: rgba(248, 113, 113, 0.14);
+      --frozen: #94a3b8;
+      --frozen-soft: rgba(148, 163, 184, 0.14);
+      --bar-bg: #1e293b;
+      --shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
+    }
+
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--fg);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Noto Sans SC", sans-serif;
+      font-size: 13.5px;
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+    }
+    .mono {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Sticky Top Nav */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      backdrop-filter: blur(8px);
+    }
+    .topbar-inner {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 10px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 700;
+      font-size: 14px;
+    }
+    .brand-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 2px;
+      background: var(--primary);
+    }
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .nav-links a {
+      color: var(--muted);
+      text-decoration: none;
+      font-size: 12.5px;
+      padding: 4px 10px;
+      border-radius: 5px;
+      transition: background 0.15s, color 0.15s;
+    }
+    .nav-links a:hover { background: var(--surface-alt); color: var(--fg); }
+    .theme-btn {
+      border: 1px solid var(--border);
+      background: var(--surface-alt);
+      color: var(--fg);
+      border-radius: 6px;
+      padding: 5px 10px;
+      font-size: 12px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+    .theme-btn:hover { border-color: var(--primary); }
+
+    /* Container */
+    .container {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 24px 20px 64px;
+    }
+
+    /* Hero */
+    .hero {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 24px 26px;
+      box-shadow: var(--shadow);
+      margin-bottom: 18px;
+    }
+    .hero-top {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+    .hero h1 {
+      margin: 0 0 6px;
+      font-size: 22px;
+      letter-spacing: -0.02em;
+      line-height: 1.25;
+    }
+    .hero-meta {
+      color: var(--muted);
+      font-size: 12.5px;
+      margin: 0;
+    }
+    .pills { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 12px; }
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 11.5px;
+      font-weight: 600;
+      border: 1px solid transparent;
+    }
+    .pill-primary { background: var(--primary-soft); color: var(--primary); border-color: rgba(37,99,235,0.22); }
+    .pill-warn { background: var(--warn-soft); color: var(--warn); border-color: rgba(217,119,6,0.25); }
+    .pill-ok { background: var(--ok-soft); color: var(--ok); border-color: rgba(5,150,105,0.25); }
+    .pill-muted { background: var(--surface-alt); color: var(--muted); border-color: var(--border); }
+
+    /* 4-Col Equal KPI Strip */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 14px;
+      margin-bottom: 24px;
+    }
+    .kpi-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 16px 18px;
+      box-shadow: var(--shadow);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+    .kpi-label {
+      font-size: 12px;
+      color: var(--muted);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 8px;
+    }
+    .kpi-val {
+      font-size: 24px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      line-height: 1.15;
+      margin-bottom: 6px;
+    }
+    .kpi-delta {
+      font-size: 11.5px;
+      color: var(--muted);
+      line-height: 1.4;
+    }
+    .delta-good { color: var(--ok); font-weight: 600; }
+    .delta-warn { color: var(--warn); font-weight: 600; }
+
+    /* Section Header */
+    .sec-head {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 12px;
+      margin: 28px 0 12px;
+    }
+    .sec-head h2 {
+      margin: 0;
+      font-size: 16.5px;
+      letter-spacing: -0.01em;
+    }
+    .sec-sub { font-size: 12px; color: var(--muted); }
+
+    /* Strict 2x2 Grid */
+    .grid-2x2 {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 14px;
+    }
+    .point-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 16px 18px;
+      box-shadow: var(--shadow);
+    }
+    .point-head {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      margin-bottom: 10px;
+    }
+    .num-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 2px 7px;
+      border-radius: 5px;
+      font-size: 11.5px;
+      font-weight: 700;
+      background: var(--primary-soft);
+      color: var(--primary);
+    }
+    .point-title { font-weight: 700; font-size: 14px; margin: 0; }
+    .point-list {
+      margin: 0;
+      padding-left: 17px;
+      font-size: 13px;
+    }
+    .point-list li { margin-bottom: 6px; }
+    .point-list li:last-child { margin-bottom: 0; }
+
+    /* Interactive Architecture Panel */
+    .arch-wrap {
+      display: grid;
+      grid-template-columns: 1.65fr 1fr;
+      gap: 14px;
+      align-items: stretch;
+    }
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 16px 18px;
+      box-shadow: var(--shadow);
+    }
+    .arch-legend {
+      display: flex;
+      gap: 14px;
+      flex-wrap: wrap;
+      font-size: 11.5px;
+      color: var(--muted);
+      margin-bottom: 10px;
+    }
+    .legend-item { display: inline-flex; align-items: center; gap: 5px; }
+    .swatch { width: 10px; height: 10px; border-radius: 2px; display: inline-block; }
+
+    svg.arch-svg { width: 100%; height: auto; display: block; user-select: none; }
+    .arch-node { cursor: pointer; transition: opacity 0.15s; }
+    .arch-node rect { transition: stroke-width 0.15s, filter 0.15s; }
+    .arch-node:hover rect, .arch-node.active rect {
+      stroke-width: 2.4;
+      filter: drop-shadow(0 2px 6px rgba(37, 99, 235, 0.25));
+    }
+    .inspector {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .insp-kicker {
+      font-size: 11.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--primary);
+    }
+    .insp-title { font-size: 16px; font-weight: 700; margin: 2px 0 8px; }
+    .insp-block {
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 10px 12px;
+      margin-bottom: 8px;
+      font-size: 12.5px;
+    }
+    .insp-block-lbl {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--muted);
+      margin-bottom: 4px;
+      text-transform: uppercase;
+    }
+    .insp-formula {
+      font-size: 12px;
+      color: var(--fg);
+      word-break: break-word;
+    }
+
+    /* Tabs & Charts */
+    .tabs {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 10px;
+      margin-bottom: 16px;
+    }
+    .tab-btn {
+      border: 1px solid var(--border);
+      background: var(--surface-alt);
+      color: var(--muted);
+      padding: 6px 13px;
+      border-radius: 6px;
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .tab-btn.active {
+      background: var(--primary);
+      color: #ffffff;
+      border-color: var(--primary);
+    }
+    .tab-pane { display: none; }
+    .tab-pane.active { display: block; }
+
+    .metric-pills { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 14px; }
+    .m-btn {
+      border: 1px solid var(--border);
+      background: var(--surface-alt);
+      color: var(--fg);
+      padding: 4px 10px;
+      border-radius: 5px;
+      font-size: 12px;
+      cursor: pointer;
+    }
+    .m-btn.active {
+      border-color: var(--primary);
+      background: var(--primary-soft);
+      color: var(--primary);
+      font-weight: 600;
+    }
+
+    /* Tables */
+    .table-wrap { overflow-x: auto; margin-top: 12px; }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12.5px;
+    }
+    th, td {
+      border-bottom: 1px solid var(--border);
+      padding: 8px 10px;
+      text-align: left;
+    }
+    th {
+      background: var(--surface-alt);
+      font-weight: 600;
+      color: var(--muted);
+      font-size: 12px;
+    }
+    tr.row-hl td { background: var(--primary-soft); font-weight: 600; }
+    .num { text-align: right; }
+    .best { color: var(--primary); font-weight: 700; }
+    .warn-txt { color: var(--warn); font-weight: 600; }
+    .ok-txt { color: var(--ok); font-weight: 600; }
+
+    /* Open-source Matrix & PoC Cards */
+    .os-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+    .os-item {
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      padding: 12px 14px;
+    }
+    .os-name { font-size: 12px; color: var(--muted); margin-bottom: 4px; }
+    .os-status { font-size: 13.5px; font-weight: 700; margin-bottom: 4px; }
+    .os-note { font-size: 11.5px; color: var(--muted); }
+
+    .poc-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 14px;
+    }
+    .poc-card {
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 14px 16px;
+    }
+    .poc-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 8px;
+      gap: 8px;
+    }
+    .poc-title { font-weight: 700; font-size: 13.5px; }
+    .bar-row { margin: 7px 0; }
+    .bar-meta {
+      display: flex;
+      justify-content: space-between;
+      font-size: 12px;
+      margin-bottom: 3px;
+    }
+    .bar-track {
+      height: 8px;
+      background: var(--bar-bg);
+      border-radius: 4px;
+      overflow: hidden;
+    }
+    .bar-fill { height: 100%; border-radius: 4px; }
+
+    /* Collapsible Log */
+    details {
+      margin-top: 14px;
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      background: var(--surface-alt);
+    }
+    summary {
+      padding: 10px 14px;
+      cursor: pointer;
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--muted);
+    }
+    pre {
+      margin: 0;
+      padding: 12px 14px;
+      border-top: 1px solid var(--border);
+      overflow-x: auto;
+      font-size: 11.5px;
+      line-height: 1.5;
+      color: var(--fg);
+    }
+
+    .callout {
+      border-left: 3px solid var(--warn);
+      background: var(--warn-soft);
+      padding: 10px 14px;
+      border-radius: 0 6px 6px 0;
+      font-size: 12.5px;
+      margin-bottom: 14px;
+    }
+
+    footer {
+      margin-top: 32px;
+      padding-top: 14px;
+      border-top: 1px solid var(--border);
+      color: var(--muted);
+      font-size: 12px;
+      display: flex;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    @media (max-width: 960px) {
+      .kpi-grid, .os-grid { grid-template-columns: repeat(2, 1fr); }
+      .arch-wrap { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 680px) {
+      .grid-2x2, .poc-grid { grid-template-columns: 1fr; }
+      .kpi-grid, .os-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <span class="brand-dot"></span>
+        <span>01 · FacePlex 学术汇报看板</span>
+      </div>
+      <nav class="nav-links">
+        <a href="#four-points">组会四要点</a>
+        <a href="#architecture">交互架构图</a>
+        <a href="#experiments">定量图表</a>
+        <a href="#repro">开源与 RTX 4090 实测</a>
+        <button class="theme-btn" id="themeToggle" type="button">🌙 切换主题</button>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- Hero -->
+    <section class="hero">
+      <div class="hero-top">
+        <div>
+          <h1>FacePlex: Toward Natural Full-Duplex Conversational Avatars</h1>
+          <p class="hero-meta">Habin Lim*, Hah Min Lew*, Jae-Ho Lee*, Min-Jae Kim, Gyeong-Moon Park (Korea University) · Seungeun Lee, Ji-Su Kang (Klleon)</p>
+        </div>
+      </div>
+      <div class="pills">
+        <span class="pill pill-primary mono">arXiv:2606.30145v2</span>
+        <span class="pill pill-muted">Under Review</span>
+        <span class="pill pill-warn">官方代码: Code (TBD) 未开源</span>
+        <span class="pill pill-warn">SemReact 数据: Data (TBD) 未开源</span>
+        <span class="pill pill-ok">RTX 4090 非官方 PoC: 4 模块实机实测</span>
+        <span class="pill pill-muted mono">80 ms / 12.5 Hz 语音 · 25 Hz FLAME</span>
+      </div>
+    </section>
+
+    <!-- 4-Col Equal KPI Strip -->
+    <section class="kpi-grid">
+      <div class="kpi-card">
+        <div class="kpi-label"><span>说话唇部误差 S-LVE (↓)</span><span class="mono">Table 1</span></div>
+        <div class="kpi-val mono">7.162 <span style="font-size:13px;font-weight:500;color:var(--muted)">± 1.857</span></div>
+        <div class="kpi-delta"><span class="delta-good">-6.9%</span> vs UniLS (7.691) · <span class="delta-warn">注: App I.1 自承含未来真实音频</span></div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label"><span>首声响应延迟 Latency (↓)</span><span class="mono">H200 / Table 7</span></div>
+        <div class="kpi-val mono">122.16 <span style="font-size:14px;font-weight:500;color:var(--muted)">ms</span></div>
+        <div class="kpi-delta">80.0 ms 采集 + 42.16 ms 前向 · <span class="delta-warn">未计入网格与 3DGS 渲染</span></div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label"><span>人工总评 MOS / NVR (↑)</span><span class="mono">n=31 / Table 2</span></div>
+        <div class="kpi-val mono">3.303 <span style="font-size:14px;font-weight:500;color:var(--muted)">/ 5.0</span></div>
+        <div class="kpi-delta"><span class="delta-good">+0.355</span> vs DualTalk (2.948) · NVR 领先 <span class="delta-good">+0.555</span></div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label"><span>RTX 4090 非官方 PoC 加速</span><span class="mono">GPU 0 实测</span></div>
+        <div class="kpi-val mono">3.22× <span style="font-size:14px;font-weight:500;color:var(--muted)">/ 6.05×</span></div>
+        <div class="kpi-delta">36.93M CUDA Graph <span class="mono">7.249 ms</span> · Triton QKPack <span class="mono">0.0382 ms</span></div>
+      </div>
+    </section>
+
+    <!-- Strict 2x2 Group Meeting Four Points -->
+    <div class="sec-head" id="four-points">
+      <h2>一、组会汇报四要点（飞书速览版）</h2>
+      <span class="sec-sub">严格 2×2 平衡排版 · 对应导师周六晚 7 点汇报四项核心问题</span>
+    </div>
+    <section class="grid-2x2">
+      <div class="point-card">
+        <div class="point-head">
+          <span class="num-badge mono">01</span>
+          <h3 class="point-title">研究动机：针对什么痛点？</h3>
+        </div>
+        <ul class="point-list">
+          <li><b>非全双工 / 离线高延迟</b>：音频驱动基线（ARTalk / DualTalk / UniLS）需等待整句语音，延迟达 <span class="mono">4.0–11.2 s</span>；Moshi-Face 因非因果人脸编解码器无法全因果流式输出。</li>
+          <li><b>缺乏前瞻构音</b>：人类唇颌动作通常早于发声 <span class="mono">100–300 ms</span>，纯因果流式模型只看历史难以提前协同构音。</li>
+          <li><b>非语言反应脱离语义</b>：现有双人模型仅区分说/听角色，缺乏“对话语义 → 点头/摇头/歪头 → 连续动作”的显式监督与自动路由。</li>
+        </ul>
+      </div>
+      <div class="point-card">
+        <div class="point-head">
+          <span class="num-badge mono">02</span>
+          <h3 class="point-title">方法整体设计：框架怎么搭？</h3>
+        </div>
+        <ul class="point-list">
+          <li><b>共享 80 ms 流式时间轴</b>：冻结 <b>PersonaPlex-7B + Mimi</b>（<span class="mono">12.5 Hz, 4096-D</span>）与 <b>Motion Generator</b>（<span class="mono">25 Hz</span> 双帧 <span class="mono">108-D FLAME</span>）步步对齐。</li>
+          <li><b>Batched Run-Ahead</b>：单次因果前向刷新未来 <span class="mono">k=3</span> 步（<span class="mono">+240 ms</span>）隐状态，保持已提交数字人音频 token 固定。</li>
+          <li><b>非对称 Rolling Flow Matching</b>：8 层 <span class="mono">d=512</span> Transformer 对头部–眼球与表情–下颌采用不同步长与调度。</li>
+          <li><b>语义路由 + 优化 3DGS</b>：<span class="mono">2 s</span> 因果路由器驱动风格 Crossfade 与相位计数，由融合算子加速后的 FlexAvatar 实时渲染。</li>
+        </ul>
+      </div>
+      <div class="point-card">
+        <div class="point-head">
+          <span class="num-badge mono">03</span>
+          <h3 class="point-title">每个模块解决什么问题？</h3>
+        </div>
+        <ul class="point-list">
+          <li><b>Batched Run-Ahead (ℬ<sub>ψ</sub>)</b>：解决“看未来”与 80 ms 预算冲突（4 次串行 <span class="mono">89.39 ms</span> → 1 次批量 <span class="mono">25.27 ms</span>）。</li>
+          <li><b>非对称去噪日程</b>：头部–眼球 (7D) 跨 4 步平滑去噪 <span class="mono">(2,2,2,2)</span>；表情–下颌 (101D) 末步一次性用最新未来窗去噪 <span class="mono">(0,0,0,4)</span>。</li>
+          <li><b>SemReact + Behavior Router</b>：18,075 条语料对齐反应语义；2 步防抖 + 4 步风格 Crossfade + 相位 <span class="mono">τ<sub>f</sub>∈[0,49]</span> 抑制抖动与重复起势。</li>
+          <li><b>QKPack / 权重折叠 / CUDA Graph</b>：无损将 FlexAvatar 单帧渲染从 <span class="mono">6.615 ms</span> 降至 <span class="mono">2.026 ms</span>（<span class="mono">3.27×</span>，PSNR <span class="mono">68.16 dB</span>）。</li>
+        </ul>
+      </div>
+      <div class="point-card">
+        <div class="point-head">
+          <span class="num-badge mono">04</span>
+          <h3 class="point-title">实验结果如何支撑创新点？（含客观边界）</h3>
+        </div>
+        <ul class="point-list">
+          <li><b>说话误差全面最优</b>：S-LVE <span class="mono best">7.162</span>、S-MHD <span class="mono best">1.674</span>、S-FDD <span class="mono best">22.839</span>；窗口从 <span class="mono">[-3,0]</span> 移至 <span class="mono">[0,+3]</span> 使 S-LVE 从 <span class="mono">8.869</span> 降至 <span class="mono">7.162</span>。</li>
+          <li><b>语义路由与人工感知</b>：已知反应区间 3 分类准确率 <span class="mono best">80.26%</span>（规则 <span class="mono">54.28%</span>）；31 人盲评 MOS <span class="mono best">3.303</span>、NVR <span class="mono best">3.303</span> 均居首。</li>
+          <li><b>客观边界（务必提示）</b>：① Table 1 实测使用了含未来真实用户音频的录制对话（App I.1 自承）；② <span class="mono">122.16 ms</span> 不含渲染；③ 加入 SemReact 使听者 L-FID 从 <span class="mono">0.759</span> 恶化至 <span class="mono warn-txt">1.407</span>；④ 官方代码与数据均未开源。</li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- Interactive SVG Architecture Diagram -->
+    <div class="sec-head" id="architecture">
+      <h2>二、交互式系统架构与数据流图</h2>
+      <span class="sec-sub">点击或悬停任意模块节点，右侧实时联动查看公式、痛点映射与实测数据</span>
+    </div>
+    <section class="arch-wrap">
+      <div class="panel">
+        <div class="arch-legend">
+          <span class="legend-item"><span class="swatch" style="background:var(--frozen)"></span>冻结骨干 (Frozen)</span>
+          <span class="legend-item"><span class="swatch" style="background:var(--indigo)"></span>可训练模块 (Trainable)</span>
+          <span class="legend-item"><span class="swatch" style="background:var(--ok)"></span>CUDA/Triton 推理优化</span>
+          <span class="legend-item"><span class="swatch" style="background:var(--warn)"></span>离线数据监督 (SemReact)</span>
+        </div>
+        <svg class="arch-svg" viewBox="0 0 740 370" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--muted)" />
+            </marker>
+            <marker id="arrow-pri" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--primary)" />
+            </marker>
+          </defs>
+
+          <!-- Timeline Header -->
+          <rect x="10" y="8" width="720" height="28" rx="5" fill="var(--surface-alt)" stroke="var(--border)" />
+          <text x="24" y="26" font-size="11.5" font-weight="700" fill="var(--muted)" class="mono">SHARED STREAMING TIMELINE: Step T = 80 ms (12.5 Hz Speech Hidden → 25 Hz FLAME Pair for T+1)</text>
+
+          <!-- Arrows -->
+          <path d="M 145 96 L 185 96" stroke="var(--primary)" stroke-width="1.8" fill="none" marker-end="url(#arrow-pri)" />
+          <path d="M 385 96 L 430 96" stroke="var(--primary)" stroke-width="1.8" fill="none" marker-end="url(#arrow-pri)" />
+          <path d="M 595 96 L 620 96 L 620 205 L 595 205" stroke="var(--primary)" stroke-width="1.8" fill="none" marker-end="url(#arrow-pri)" />
+          <!-- Router branch -->
+          <path d="M 285 144 L 285 186" stroke="var(--muted)" stroke-width="1.6" fill="none" marker-end="url(#arrow)" />
+          <path d="M 385 228 L 430 228" stroke="var(--muted)" stroke-width="1.6" fill="none" marker-end="url(#arrow)" />
+          <!-- SemReact dashed supervision -->
+          <path d="M 285 304 L 285 272" stroke="var(--warn)" stroke-width="1.6" stroke-dasharray="4 3" fill="none" marker-end="url(#arrow)" />
+          <!-- Audio out -->
+          <path d="M 285 52 L 285 40 L 665 40 L 665 56" stroke="var(--muted)" stroke-width="1.4" stroke-dasharray="3 3" fill="none" marker-end="url(#arrow)" />
+
+          <!-- Labels on arrows -->
+          <text x="150" y="88" font-size="10" fill="var(--muted)" class="mono">u_T</text>
+          <text x="392" y="88" font-size="10" fill="var(--primary)" class="mono">Ŵ_T</text>
+          <text x="293" y="169" font-size="10" fill="var(--muted)" class="mono">H_T (L=25, 2s)</text>
+          <text x="392" y="220" font-size="10" fill="var(--muted)" class="mono">P_T^style</text>
+          <text x="626" y="155" font-size="10" fill="var(--primary)" class="mono">2帧</text>
+          <text x="626" y="168" font-size="10" fill="var(--primary)" class="mono">108D</text>
+
+          <!-- Node 1: Mimi & User Audio -->
+          <g class="arch-node" data-node="mimi">
+            <rect x="15" y="54" width="130" height="84" rx="8" fill="var(--frozen-soft)" stroke="var(--frozen)" stroke-width="1.5" />
+            <text x="26" y="75" font-size="12" font-weight="700" fill="var(--fg)">1. Mimi Codec</text>
+            <text x="26" y="93" font-size="10.5" fill="var(--muted)">用户实时音频 u_T</text>
+            <text x="26" y="109" font-size="10" fill="var(--muted)" class="mono">80 ms / 12.5 Hz</text>
+            <text x="26" y="126" font-size="10" fill="var(--frozen)" class="mono">Enc 3.2–3.7 ms</text>
+          </g>
+
+          <!-- Node 2: Batched Run-Ahead -->
+          <g class="arch-node active" data-node="runahead">
+            <rect x="188" y="54" width="197" height="88" rx="8" fill="var(--frozen-soft)" stroke="var(--primary)" stroke-width="2" />
+            <text x="200" y="75" font-size="12" font-weight="700" fill="var(--fg)">2. Batched Run-Ahead ℬ_ψ</text>
+            <text x="200" y="93" font-size="10.5" fill="var(--muted)">冻结 PersonaPlex-7B (F_ψ^H + F_ψ^d)</text>
+            <text x="200" y="110" font-size="10" fill="var(--primary)" class="mono">替换 û_T→u_T · 单次前向 k=3</text>
+            <text x="200" y="128" font-size="10" fill="var(--muted)" class="mono">Ŵ_T ∈ R^(4×4096) · Ring KV</text>
+          </g>
+
+          <!-- Node 3: Asymmetric RFM Motion Generator -->
+          <g class="arch-node" data-node="rfm">
+            <rect x="433" y="54" width="162" height="106" rx="8" fill="var(--indigo-soft)" stroke="var(--indigo)" stroke-width="1.6" />
+            <text x="444" y="75" font-size="12" font-weight="700" fill="var(--fg)">3. Asymmetric RFM</text>
+            <text x="444" y="93" font-size="10.5" fill="var(--muted)">8层 Transformer (36.93M)</text>
+            <text x="444" y="110" font-size="10" fill="var(--indigo)" class="mono">he (7D): (2,2,2,2)</text>
+            <text x="444" y="126" font-size="10" fill="var(--indigo)" class="mono">ej (101D): (0,0,0,4)</text>
+            <text x="444" y="145" font-size="10" fill="var(--muted)" class="mono">4090 Graph: 7.25 ms</text>
+          </g>
+
+          <!-- Node 4: Semantic Behavior Router -->
+          <g class="arch-node" data-node="router">
+            <rect x="188" y="188" width="197" height="82" rx="8" fill="var(--indigo-soft)" stroke="var(--indigo)" stroke-width="1.6" />
+            <text x="200" y="209" font-size="12" font-weight="700" fill="var(--fg)">4. Semantic Router g_φ</text>
+            <text x="200" y="227" font-size="10.5" fill="var(--muted)">2s 池化 → {idle,nod,shake,tilt}</text>
+            <text x="200" y="244" font-size="10" fill="var(--indigo)" class="mono">2步防抖 + 4步 Crossfade + τ_f</text>
+            <text x="200" y="260" font-size="10" fill="var(--muted)" class="mono">4090 PoC: 0.149 ms</text>
+          </g>
+
+          <!-- Node 5: SemReact Supervision -->
+          <g class="arch-node" data-node="semreact">
+            <rect x="188" y="306" width="197" height="52" rx="8" fill="var(--warn-soft)" stroke="var(--warn)" stroke-width="1.5" />
+            <text x="200" y="326" font-size="12" font-weight="700" fill="var(--fg)">5. SemReact 数据监督</text>
+            <text x="200" y="344" font-size="10" fill="var(--muted)" class="mono">18,075 对话 + CCDb-HG (λ=0.5)</text>
+          </g>
+
+          <!-- Node 6: Optimized FlexAvatar 3DGS -->
+          <g class="arch-node" data-node="renderer">
+            <rect x="433" y="188" width="162" height="106" rx="8" fill="var(--ok-soft)" stroke="var(--ok)" stroke-width="1.6" />
+            <text x="444" y="209" font-size="12" font-weight="700" fill="var(--fg)">6. FlexAvatar 3DGS</text>
+            <text x="444" y="227" font-size="10.5" fill="var(--muted)">流式优化双帧联合渲染</text>
+            <text x="444" y="244" font-size="10" fill="var(--ok)" class="mono">Triton QKPack (6.05×)</text>
+            <text x="444" y="260" font-size="10" fill="var(--ok)" class="mono">Precast + Fold + Graph</text>
+            <text x="444" y="278" font-size="10" fill="var(--muted)" class="mono">2.026 ms/f (3.27×)</text>
+          </g>
+
+          <!-- Output Badge -->
+          <rect x="615" y="58" width="112" height="54" rx="7" fill="var(--surface-alt)" stroke="var(--border)" />
+          <text x="625" y="79" font-size="11" font-weight="700" fill="var(--fg)">全双工输出</text>
+          <text x="625" y="96" font-size="10" fill="var(--muted)" class="mono">语音 a_{T+1} + 画面</text>
+        </svg>
+      </div>
+
+      <!-- Linked Inspector -->
+      <div class="panel inspector" id="archInspector">
+        <div>
+          <div class="insp-kicker" id="inspKicker">MODULE 02 · FROZEN BACKBONE</div>
+          <div class="insp-title" id="inspTitle">Batched Run-Ahead 预测 ℬ_ψ</div>
+          <div class="insp-block">
+            <div class="insp-block-lbl">解决的痛点</div>
+            <div id="inspPain">因果流式下需要未来 +160–240 ms 语音隐状态做前瞻构音，但串行自回放 4 步耗时 89.39 ms 超出 80 ms 预算。</div>
+          </div>
+          <div class="insp-block">
+            <div class="insp-block-lbl">核心公式与机制</div>
+            <div class="insp-formula mono" id="inspFormula">(Ŵ_T, û_{T+k+1}, a_{T+k+1}) = ℬ_ψ(T'_T), k=3<br/>替换队首 û_T→u_T，固定 a_{T..T+k}，单次因果前向刷新 4 步隐状态，环形 KV Cache 快照保护历史。</div>
+          </div>
+          <div class="insp-block">
+            <div class="insp-block-lbl">论文指标 &amp; RTX 4090 PoC 实测</div>
+            <div id="inspMetric">论文 H200: 89.39 ms (串行) → <b>25.27 ms</b> (批量)；RTX 4090 PoC 实测等价误差 <span class="mono">1.19e-6</span>，环形快照恢复误差 <span class="mono">0.0</span>。</div>
+          </div>
+        </div>
+        <div style="font-size:11.5px;color:var(--muted);">提示：点击左侧 SVG 中任意编号模块可切换详情。</div>
+      </div>
+    </section>
+
+    <!-- Interactive Quantitative Charts -->
+    <div class="sec-head" id="experiments">
+      <h2>三、定量实验、消融与时延可视化</h2>
+      <span class="sec-sub">所有柱状图坐标轴严格从 0 起点绘制，杜绝视觉夸大；负结果与权衡均诚实标注</span>
+    </div>
+    <section class="panel">
+      <div class="tabs" id="expTabs">
+        <button class="tab-btn active" data-tab="t-main">主实验对比 (Table 1 &amp; 2)</button>
+        <button class="tab-btn" data-tab="t-ablation">消融与窗口位置 (Table 4 &amp; 16)</button>
+        <button class="tab-btn" data-tab="t-latency">时延拆解与渲染加速 (Table 5–7)</button>
+        <button class="tab-btn" data-tab="t-critique">审稿人视角客观批判</button>
+      </div>
+
+      <!-- Tab 1: Main Comparison -->
+      <div class="tab-pane active" id="t-main">
+        <div class="metric-pills" id="mainMetricPills">
+          <button class="m-btn active" data-metric="slve">S-LVE ↓ (唇部误差)</button>
+          <button class="m-btn" data-metric="smhd">S-MHD ↓ (头部距离)</button>
+          <button class="m-btn" data-metric="lfid">L-FID ↓ (听者分布)</button>
+          <button class="m-btn" data-metric="lat">Latency (s) ↓ (延迟)</button>
+          <button class="m-btn" data-metric="mos">MOS ↑ (人工总评 1-5)</button>
+          <button class="m-btn" data-metric="nvr">NVR ↑ (非语言响应 1-5)</button>
+        </div>
+        <div id="mainChartBox"></div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Method</th>
+                <th class="num">Latency (s) ↓</th>
+                <th class="num">S-LVE ↓</th>
+                <th class="num">S-MHD ↓</th>
+                <th class="num">S-FDD ↓</th>
+                <th class="num">L-FDD ↓</th>
+                <th class="num">L-FID ↓</th>
+                <th class="num">NVR ↑</th>
+                <th class="num">MOS ↑</th>
+              </tr>
+            </thead>
+            <tbody class="mono">
+              <tr><td>ARTalk (offline)</td><td class="num">4.043</td><td class="num">8.385 ± 2.958</td><td class="num">1.906 ± 0.607</td><td class="num">46.878 ± 19.869</td><td class="num">45.006 ± 20.567</td><td class="num">8.811</td><td class="num">1.729</td><td class="num">2.148</td></tr>
+              <tr><td>DualTalk (offline)</td><td class="num">11.174</td><td class="num">11.785 ± 2.171</td><td class="num">2.389 ± 0.382</td><td class="num">35.836 ± 16.725</td><td class="num">33.276 ± 17.438</td><td class="num">56.376</td><td class="num">2.748</td><td class="num">2.948</td></tr>
+              <tr><td>UniLS (offline)</td><td class="num">4.093</td><td class="num">7.691 ± 2.326</td><td class="num">1.819 ± 0.497</td><td class="num">23.451 ± 12.917</td><td class="num">30.215 ± 16.808</td><td class="num">3.454</td><td class="num">2.600</td><td class="num">2.626</td></tr>
+              <tr><td>Moshi-Face* (自实现)</td><td class="num">4.188</td><td class="num">10.605 ± 2.697</td><td class="num">2.457 ± 0.586</td><td class="num">39.307 ± 21.268</td><td class="num">35.595 ± 20.718</td><td class="num">1.924</td><td class="num">2.052</td><td class="num">1.774</td></tr>
+              <tr class="row-hl"><td>FacePlex (Ours)</td><td class="num best">0.122</td><td class="num best">7.162 ± 1.857</td><td class="num best">1.674 ± 0.418</td><td class="num best">22.839 ± 13.109</td><td class="num best">26.623 ± 15.431</td><td class="num best">1.407</td><td class="num best">3.303</td><td class="num best">3.303</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Tab 2: Ablations -->
+      <div class="tab-pane" id="t-ablation">
+        <div class="grid-2x2">
+          <div class="poc-card">
+            <div class="poc-head">
+              <span class="poc-title">组件消融：S-LVE vs L-FID 权衡 (Table 4)</span>
+              <span class="pill pill-warn mono">SemReact 致 L-FID ↑85%</span>
+            </div>
+            <div id="ablationChartBox"></div>
+            <div style="font-size:12px;color:var(--muted);margin-top:8px;">
+              完整版说话误差最优（S-LVE <span class="mono best">7.162</span>），但去掉 SemReact 后听者 L-FID 从 <span class="mono warn-txt">1.407</span> 降至 <span class="mono ok-txt">0.759</span>，表明合成手势引入了听者分布偏移。
+            </div>
+          </div>
+          <div class="poc-card">
+            <div class="poc-head">
+              <span class="poc-title">4-State 窗口偏移对 S-LVE 的影响 (Table 16)</span>
+              <span class="pill pill-primary mono">[0, +3] 最优</span>
+            </div>
+            <div id="windowChartBox"></div>
+            <div style="font-size:12px;color:var(--muted);margin-top:8px;">
+              从纯过去窗口 <span class="mono">[-3, 0]</span>（8.869）移至当前及近未来 <span class="mono">[0, +3]</span>（7.162）显著改善唇部同步；继续远移至 <span class="mono">[+3, +6]</span>（7.343）无进一步收益。
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Tab 3: Latency & Renderer -->
+      <div class="tab-pane" id="t-latency">
+        <div class="grid-2x2">
+          <div class="poc-card">
+            <div class="poc-head">
+              <span class="poc-title">流式前向耗时拆解 vs 80 ms 步长预算 (Table 7)</span>
+              <span class="pill pill-ok mono">Fwd &lt; 80 ms</span>
+            </div>
+            <div id="latencyChartBox"></div>
+            <div style="font-size:12px;color:var(--muted);margin-top:8px;">
+              <b>口径说明（App G）</b>：122.16 ms (H200) 与 135.13 ms (4090) 仅含 80 ms 采集 + 音频/动作前向，<b>排除了网格构建与双帧 3DGS 渲染</b>（H200 +4.05 ms，4090 +9.06 ms）。
+            </div>
+          </div>
+          <div class="poc-card">
+            <div class="poc-head">
+              <span class="poc-title">FlexAvatar 累进优化加速 (Table 5)</span>
+              <span class="pill pill-ok mono">3.27× · 68.16 dB</span>
+            </div>
+            <div id="rendererChartBox"></div>
+            <div style="font-size:12px;color:var(--muted);margin-top:8px;">
+              不改变模型数学函数、不做量化/剪枝，单帧从 <span class="mono">6.615 ms</span> 降至 <span class="mono best">2.026 ms</span>，LPIPS 差异仅 <span class="mono">1.04×10<sup>-5</sup></span>。
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Tab 4: Reviewer Critique -->
+      <div class="tab-pane" id="t-critique">
+        <div class="grid-2x2">
+          <div class="poc-card">
+            <div class="poc-title" style="margin-bottom:6px;">1. 主表存在“未来真实音频”评测口径偏差</div>
+            <div style="font-size:12.5px;color:var(--muted);">Appendix I.1 自承 Table 1 使用了包含未来真实用户音频的录制对话，未汇报真实因果 Batched Run-Ahead 预测误差下的 S-LVE/MHD 退化幅度。</div>
+          </div>
+          <div class="poc-card">
+            <div class="poc-title" style="margin-bottom:6px;">2. “122 ms 端到端延迟”未计入视觉渲染</div>
+            <div style="font-size:12.5px;color:var(--muted);">Appendix G 明确排除 FLAME 网格重建与 3DGS 渲染（H200 双帧 +4.05 ms、4090 双帧 +9.06 ms），将其统称为“end-to-end avatar interaction”口径偏宽。</div>
+          </div>
+          <div class="poc-card">
+            <div class="poc-title" style="margin-bottom:6px;">3. Table 13 显示“预测用户音频”未超越“零阶保持”</div>
+            <div style="font-size:12.5px;color:var(--muted);">+240 ms 处，自回放预测 S（Text 0.979 / Sem 0.970, JS 0.0034）与简单重复上一帧真实用户音频 H（0.979 / 0.970, JS 0.0032）持平，缺少 H 方案的动作消融。</div>
+          </div>
+          <div class="poc-card">
+            <div class="poc-title" style="margin-bottom:6px;">4. Moshi-Face 自实现弱化 &amp; SemReact 无重叠语音</div>
+            <div style="font-size:12.5px;color:var(--muted);">Moshi-Face 为作者简化 Stage-1 复现（MOS 仅 1.774）；SemReact 合成双轨严格交替无重叠语音（App A.3），且仅支持 4 类反应，路由器 80.26% 是在已知真值区间上测得。</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Open Source & RTX 4090 PoC Dashboard -->
+    <div class="sec-head" id="repro">
+      <h2>四、开源工程产出审计 &amp; RTX 4090 非官方 PoC 实机看板</h2>
+      <span class="sec-sub">严格区分“官方开源现状（未开源）”与“本次独立非官方概念验证（PoC）”</span>
+    </div>
+    <section class="panel">
+      <div class="callout">
+        <b>开源工程提供了哪些结果？—— 官方开源产出为 0 项。</b>
+        官方项目主页明确标注 <code class="mono">Under Review</code>、<code class="mono">Code (TBD)</code>、<code class="mono">Data (TBD)</code>，GitHub 无官方仓库。以下 4 项实机结果均来自我们在 <code>THU_jump</code>（<code>CUDA_VISIBLE_DEVICES=0</code>, NVIDIA RTX 4090 24GB, PyTorch 2.8.0+cu128, Triton 3.4.0）上独立实现的<b>非官方概念验证脚本 <code>faceplex_poc.py</code></b>。注：远端 GPU 存在 <code>ksoftirqd/0</code> 占卡（~974 MiB / 100% GPU-Util），实测耗时仅供参考；远端临时目录已按要求清理，核心日志已拉回本机。
+      </div>
+
+      <!-- Official Open-Source Status Matrix -->
+      <div class="os-grid">
+        <div class="os-item">
+          <div class="os-name">官方代码仓库</div>
+          <div class="os-status warn-txt">未开源 (Code TBD)</div>
+          <div class="os-note">GitHub 无官方仓，仅每日论文索引</div>
+        </div>
+        <div class="os-item">
+          <div class="os-name">预训练模型权重</div>
+          <div class="os-status warn-txt">未发布 (0 项)</div>
+          <div class="os-note">无 Motion Generator / Router 权重</div>
+        </div>
+        <div class="os-item">
+          <div class="os-name">SemReact 数据集</div>
+          <div class="os-status warn-txt">未发布 (Data TBD)</div>
+          <div class="os-note">18,075 条合成对话及动作未公开</div>
+        </div>
+        <div class="os-item">
+          <div class="os-name">官方项目主页产出</div>
+          <div class="os-status" style="color:var(--primary)">仅在线展示视频</div>
+          <div class="os-note">提供预渲染对比与交互演示视频</div>
+        </div>
+      </div>
+
+      <!-- 4 RTX 4090 PoC Cards -->
+      <div class="poc-grid">
+        <div class="poc-card">
+          <div class="poc-head">
+            <span class="poc-title">M1. Batched Run-Ahead &amp; 环形 KV-Cache</span>
+            <span class="pill pill-ok mono">PASS</span>
+          </div>
+          <div class="bar-row">
+            <div class="bar-meta"><span>批量 vs 串行最大误差</span><span class="mono ok-txt">1.19e-6 (&lt; 1e-4)</span></div>
+            <div class="bar-meta"><span>环形缓冲快照/恢复误差</span><span class="mono ok-txt">0.0 (逐比特一致)</span></div>
+            <div class="bar-meta"><span>替换 û_T→u_T 因果传播幅度</span><span class="mono">[0.777, 0.076, 0.072, 0.068]</span></div>
+          </div>
+        </div>
+
+        <div class="poc-card">
+          <div class="poc-head">
+            <span class="poc-title">M2. 36.93M 非对称 RFM 生成器 (4090 实测)</span>
+            <span class="pill pill-ok mono">CUDA Graph 3.22×</span>
+          </div>
+          <div class="bar-row">
+            <div class="bar-meta"><span>Eager FP16 (4-eval / 步)</span><span class="mono">23.324 ms</span></div>
+            <div class="bar-track"><div class="bar-fill" style="width:100%;background:var(--muted)"></div></div>
+          </div>
+          <div class="bar-row">
+            <div class="bar-meta"><span>CUDA Graph FP16 (PoC 实测)</span><span class="mono best">7.249 ms</span></div>
+            <div class="bar-track"><div class="bar-fill" style="width:31.1%;background:var(--primary)"></div></div>
+          </div>
+          <div class="bar-row">
+            <div class="bar-meta"><span>论文 Table 7 (RTX 4090 参考)</span><span class="mono ok-txt">6.100 ms</span></div>
+            <div class="bar-track"><div class="bar-fill" style="width:26.2%;background:var(--ok)"></div></div>
+          </div>
+          <div style="font-size:11.5px;color:var(--muted);margin-top:6px;">
+            流时间终点校验通过；合成前瞻 400 步 MSE：未来窗 <span class="mono">7.4798</span> vs 过去窗 <span class="mono">8.8113</span>（缺位置编码致收敛受限）。
+          </div>
+        </div>
+
+        <div class="poc-card">
+          <div class="poc-head">
+            <span class="poc-title">M3. Semantic Behavior Router &amp; 路由状态机</span>
+            <span class="pill pill-ok mono">PASS</span>
+          </div>
+          <div class="bar-row">
+            <div class="bar-meta"><span>PoC 4090 实测路由耗时 (L=25)</span><span class="mono best">0.149 ms</span></div>
+            <div class="bar-track"><div class="bar-fill" style="width:40.3%;background:var(--primary)"></div></div>
+          </div>
+          <div class="bar-row">
+            <div class="bar-meta"><span>论文 Table 7 (RTX 4090 参考)</span><span class="mono">0.370 ms</span></div>
+            <div class="bar-track"><div class="bar-fill" style="width:100%;background:var(--muted)"></div></div>
+          </div>
+          <div style="font-size:11.5px;color:var(--muted);margin-top:6px;">
+            2 步防抖滤除毛刺 (<span class="mono">True</span>) · 4 步线性 Crossfade α∈[0,1] (<span class="mono">True</span>) · 类别切换相位 τ_f 重置 (<span class="mono">True</span>)。
+          </div>
+        </div>
+
+        <div class="poc-card">
+          <div class="poc-head">
+            <span class="poc-title">M4. Triton QKPack &amp; 帧不变系统优化</span>
+            <span class="pill pill-ok mono">QKPack 6.05×</span>
+          </div>
+          <div class="bar-row">
+            <div class="bar-meta"><span>PyTorch 多算子参考 (B=2, S=1029)</span><span class="mono">0.2315 ms</span></div>
+            <div class="bar-track"><div class="bar-fill" style="width:100%;background:var(--muted)"></div></div>
+          </div>
+          <div class="bar-row">
+            <div class="bar-meta"><span>Triton QKPack 融合核 (max diff 0.00195)</span><span class="mono ok-txt">0.0382 ms (6.05×)</span></div>
+            <div class="bar-track"><div class="bar-fill" style="width:16.5%;background:var(--ok)"></div></div>
+          </div>
+          <div style="font-size:11.5px;color:var(--muted);margin-top:6px;">
+            FP16 预转换误差 <span class="mono ok-txt">0.0</span> · StyleGAN 权重折叠误差 <span class="mono ok-txt">0.0</span> (1.09×) · CUDA Graph 回放误差 <span class="mono ok-txt">0.0</span> (1.09×)。
+          </div>
+        </div>
+      </div>
+
+      <details>
+        <summary>展开查看 RTX 4090 实机原始运行日志（poc_run_rtx4090.log）</summary>
+        <pre class="mono">========================================================================
+FacePlex (arXiv:2606.30145v2) — Non-Official PoC Verification
+========================================================================
+Environment: Linux-5.15.0-161-generic-x86_64 | Python 3.10.22 | PyTorch 2.8.0+cu128 | CUDA 12.8 | Triton 3.4.0 | NVIDIA GeForce RTX 4090
+
+[1/4] Verifying Batched Run-Ahead &amp; Ring KV-Cache (Sec 3.2, App D.2)...
+  equiv_max_abs_diff: 1.1920928955078125e-06 | ring_buffer_snapshot_restore_diff: 0.0
+  causal_update_mean_delta_by_pos: [0.776743, 0.075581, 0.072085, 0.067517] | passed: true
+
+[2/4] Verifying Asymmetric Conditioning &amp; Rolling Flow Matching (Sec 3.3, App D.1/D.4/D.5)...
+  full_generator_params: 36931692 | schedule_u_ej_ok: true | schedule_u_he_ok: true
+  full_4eval_step_latency_eager_ms: 23.324 | full_4eval_step_latency_cudagraph_ms: 7.249 (paper Table 7 RTX 4090: 6.10)
+  synthetic_anticipatory_ej_mse_future_window: 7.4798 | synthetic_anticipatory_ej_mse_past_window: 8.8113
+
+[3/4] Verifying Semantic Behavior Router &amp; Crossfade/Phase (Sec 3.4, App B)...
+  router_latency_ms: 0.149 (paper Table 7 RTX 4090: 0.37)
+  spike_rejected: true | nod_accepted_at_tick4: true | crossfade_4step_completed_at_tick8: true | shake_reset_at_tick10: true
+
+[4/4] Verifying Streaming Renderer Optimizations (Sec 3.5, App H)...
+  qkpack_ref_ms: 0.2315 -&gt; qkpack_triton_ms: 0.0382 (6.05x, max_abs_diff: 0.001953125)
+  precast_max_abs_diff: 0.0 | stylegan_fold_max_abs_diff: 0.0 (1.09x) | cuda_graph_max_abs_diff: 0.0 (1.09x)</pre>
+      </details>
+    </section>
+
+    <footer>
+      <span>本地工作区：<code>01_FacePlex/</code>（离线单文件，无外部 CDN 依赖）</span>
+      <span>数据来源：arXiv:2606.30145v2 原文 &amp; RTX 4090 非官方 PoC 实测 · 2026-12-07</span>
+    </footer>
+  </main>
+
+  <script>
+    // 1. Light/Dark Theme Toggle
+    const themeBtn = document.getElementById('themeToggle');
+    themeBtn.addEventListener('click', () => {
+      const root = document.documentElement;
+      const next = root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+      root.setAttribute('data-theme', next);
+      themeBtn.textContent = next === 'dark' ? '☀️ 切换浅色' : '🌙 切换深色';
+    });
+
+    // 2. Interactive Architecture Inspector
+    const nodeInfo = {
+      mimi: {
+        kicker: 'MODULE 01 · FROZEN AUDIO CODEC',
+        title: 'Mimi 神经音频编解码器',
+        pain: '全双工流式需要按固定 80 ms 帧长（12.5 Hz）实时编码用户输入音频并解码数字人输出音频，避免整句缓冲。',
+        formula: 'u_T = MimiEnc(audio_user[T]),  audio_avatar[T+1] = MimiDec(a_{T+1})<br/>语义码本 (Codebook 0) + 声学码本 (Codebooks 1–7)',
+        metric: '论文 Table 7: H200 编码 <b>3.20 ms</b> / 解码 <b>2.32 ms</b>；RTX 4090 编码 <b>3.71 ms</b> / 解码 <b>2.31 ms</b>。'
+      },
+      runahead: {
+        kicker: 'MODULE 02 · FROZEN SPEECH BACKBONE',
+        title: 'Batched Run-Ahead 预测 ℬ_ψ',
+        pain: '因果流式下需要未来 +160–240 ms 语音隐状态做前瞻构音，但串行自回放 4 步耗时 89.39 ms 超出 80 ms 预算。',
+        formula: '(Ŵ_T, û_{T+k+1}, a_{T+k+1}) = ℬ_ψ(T\'_T),  k=3<br/>替换队首 û_T→u_T，固定 a_{T..T+k}，单次因果前向刷新 4 步隐状态，环形 KV Cache 快照保护历史。',
+        metric: '论文 H200: 89.39 ms (串行) → <b>25.27 ms</b> (批量)；RTX 4090 PoC 实测等价误差 <span class="mono">1.19e-6</span>，环形快照恢复误差 <span class="mono">0.0</span>。'
+      },
+      rfm: {
+        kicker: 'MODULE 03 · TRAINABLE MOTION GENERATOR (36.93M)',
+        title: '非对称条件化与 Rolling Flow Matching',
+        pain: '嘴型表情强依赖 +160 ms 近未来语音，而头部/视线需要跨步平滑；统一去噪日程会造成口型滞后或抖动。',
+        formula: 'z_f^g ← z_f^g + Δ_g [v_θ,f(z; u, Ŵ_T, C)]^g<br/>he (7D): (2,2,2,2), Δ=1/8 · ej (101D): (0,0,0,4), Δ=1/4<br/>8层 d=512 8头，共享 Π_motion: R^108→R^512',
+        metric: '论文 Table 7 RTX 4090: <b>6.10 ms</b>；RTX 4090 PoC 实测 Eager 23.324 ms → CUDA Graph <b>7.249 ms</b> (3.22×)。'
+      },
+      router: {
+        kicker: 'MODULE 04 · TRAINABLE SEMANTIC ROUTER',
+        title: 'Semantic Behavior Router g_φ & 风格路由',
+        pain: '仅靠说/听标签无法触发语义贴合的点头/摇头/歪头，且每 80 ms 独立分类易导致动作抖动和反复起势。',
+        formula: 'c_T^sem = (1/25) Σ W_h h_{T+1-i}  (2s 因果池化)<br/>P̃_T^style = α_T P_T^style + (1-α_T) P_T^prev  (4步 Crossfade)<br/>X_f ← X_f + E_beh(b_f) + E_state(s_f) + E_phase(τ_f)',
+        metric: '论文 Table 3 已知区间 3 分类 <b>80.26%</b> (规则 54.28%)；RTX 4090 PoC 实测耗时 <b>0.149 ms</b>，状态机全通过。'
+      },
+      semreact: {
+        kicker: 'MODULE 05 · SUPERVISION DATASET (TBD)',
+        title: 'SemReact 对话–反应–动作对齐语料',
+        pain: '缺乏同时包含对话语义、明确非语言反应标签与连续 108-D FLAME 动作的训练数据。',
+        formula: 'Qwen2.5-14B 生成 + temperature=0 盲审过滤 → Kokoro-82M 双轨合成 → UniLS 基础动作 + 解析手势基元<br/>L = L_FM + 0.5 · L_route',
+        metric: '18,075 条合成对话 (训练 17,388 / 验证 299 / 测试 388) + CCDb-HG 真实动作库；<b>注：合成语料无重叠语音</b>，且使 L-FID 从 0.759 升至 1.407。'
+      },
+      renderer: {
+        kicker: 'MODULE 06 · STREAMING 3DGS RENDERING',
+        title: '流式优化版 FlexAvatar 3DGS 渲染器',
+        pain: '原始 FlexAvatar 串行渲染每步 2 帧需 13.23 ms（占 80 ms 预算 16.5%），其中注意力预处理启动 31 个小核。',
+        formula: 'QKPack 融合单 Triton Kernel + 160 线性权重 FP16 预转换 + 帧不变 StyleGAN 调制核预折叠 + 双帧批处理 + CUDA Graph',
+        metric: '论文 Table 5: 6.615 → <b>2.026 ms/frame (3.27×)</b>, PSNR 68.16 dB；RTX 4090 PoC 实测 Triton QKPack <b>6.05×</b>，三项逐比特误差 <b>0.0</b>。'
+      }
+    };
+
+    const nodes = document.querySelectorAll('.arch-node');
+    function selectNode(key) {
+      nodes.forEach(n => n.classList.toggle('active', n.dataset.node === key));
+      const d = nodeInfo[key];
+      document.getElementById('inspKicker').textContent = d.kicker;
+      document.getElementById('inspTitle').textContent = d.title;
+      document.getElementById('inspPain').textContent = d.pain;
+      document.getElementById('inspFormula').innerHTML = d.formula;
+      document.getElementById('inspMetric').innerHTML = d.metric;
+    }
+    nodes.forEach(n => {
+      n.addEventListener('click', () => selectNode(n.dataset.node));
+      n.addEventListener('mouseenter', () => selectNode(n.dataset.node));
+    });
+
+    // 3. Tabs
+    document.querySelectorAll('#expTabs .tab-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('#expTabs .tab-btn').forEach(b => b.classList.remove('active'));
+        document.querySelectorAll('.tab-pane').forEach(p => p.classList.remove('active'));
+        btn.classList.add('active');
+        document.getElementById(btn.dataset.tab).classList.add('active');
+      });
+    });
+
+    // 4. Pure SVG Horizontal Bar Chart Builder (Zero Axis Truncation!)
+    function renderBarSVG(containerId, items, maxVal, unit, lowerBetter) {
+      const rowH = 34, padL = 148, padR = 96, padT = 10, padB = 10;
+      const W = 680, chartW = W - padL - padR;
+      const H = padT + items.length * rowH + padB;
+      let svg = `<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;display:block;">`;
+      // Vertical gridlines at 0%, 25%, 50%, 75%, 100%
+      [0, 0.25, 0.5, 0.75, 1.0].forEach(frac => {
+        const x = padL + frac * chartW;
+        svg += `<line x1="${x}" y1="${padT}" x2="${x}" y2="${H - padB}" stroke="var(--border)" stroke-width="1" stroke-dasharray="${frac===0?'':'3 3'}" />`;
+      });
+      items.forEach((it, idx) => {
+        const y = padT + idx * rowH;
+        const barW = Math.max(2, (it.val / maxVal) * chartW);
+        const color = it.color || (it.hl ? 'var(--primary)' : 'var(--muted)');
+        svg += `<text x="${padL - 10}" y="${y + 20}" text-anchor="end" font-size="12" font-weight="${it.hl ? '700' : '500'}" fill="${it.hl ? 'var(--fg)' : 'var(--muted)'}">${it.label}</text>`;
+        svg += `<rect x="${padL}" y="${y + 8}" width="${barW}" height="16" rx="3" fill="${color}" opacity="${it.hl ? '0.92' : '0.55'}" />`;
+        // Error bar if sd exists
+        if (it.sd) {
+          const xLo = Math.max(padL, padL + ((it.val - it.sd) / maxVal) * chartW);
+          const xHi = Math.min(padL + chartW, padL + ((it.val + it.sd) / maxVal) * chartW);
+          svg += `<line x1="${xLo}" y1="${y + 16}" x2="${xHi}" y2="${y + 16}" stroke="var(--fg)" stroke-width="1.3" opacity="0.65" />`;
+          svg += `<line x1="${xLo}" y1="${y + 12}" x2="${xLo}" y2="${y + 20}" stroke="var(--fg)" stroke-width="1.3" opacity="0.65" />`;
+          svg += `<line x1="${xHi}" y1="${y + 12}" x2="${xHi}" y2="${y + 20}" stroke="var(--fg)" stroke-width="1.3" opacity="0.65" />`;
+        }
+        const labelTxt = it.text || (it.val.toFixed(it.dec ?? 3) + (unit ? ' ' + unit : ''));
+        svg += `<text x="${padL + barW + 8}" y="${y + 20}" font-size="11.5" font-weight="${it.hl ? '700' : '500'}" fill="${it.hl ? 'var(--primary)' : 'var(--fg)'}" class="mono">${labelTxt}</text>`;
+      });
+      svg += `</svg>`;
+      document.getElementById(containerId).innerHTML = svg;
+    }
+
+    const mainDatasets = {
+      slve: { max: 14.5, unit: '', items: [
+        { label: 'FacePlex (Ours)', val: 7.162, sd: 1.857, hl: true },
+        { label: 'UniLS', val: 7.691, sd: 2.326 },
+        { label: 'ARTalk', val: 8.385, sd: 2.958 },
+        { label: 'Moshi-Face*', val: 10.605, sd: 2.697 },
+        { label: 'DualTalk', val: 11.785, sd: 2.171 }
+      ]},
+      smhd: { max: 3.2, unit: '', items: [
+        { label: 'FacePlex (Ours)', val: 1.674, sd: 0.418, hl: true },
+        { label: 'UniLS', val: 1.819, sd: 0.497 },
+        { label: 'ARTalk', val: 1.906, sd: 0.607 },
+        { label: 'DualTalk', val: 2.389, sd: 0.382 },
+        { label: 'Moshi-Face*', val: 2.457, sd: 0.586 }
+      ]},
+      lfid: { max: 60, unit: '', items: [
+        { label: 'FacePlex (Ours)', val: 1.407, hl: true },
+        { label: 'Moshi-Face*', val: 1.924 },
+        { label: 'UniLS', val: 3.454 },
+        { label: 'ARTalk', val: 8.811 },
+        { label: 'DualTalk', val: 56.376 }
+      ]},
+      lat: { max: 12, unit: 's', items: [
+        { label: 'FacePlex (Ours)', val: 0.122, hl: true, color: 'var(--ok)' },
+        { label: 'ARTalk', val: 4.043 },
+        { label: 'UniLS', val: 4.093 },
+        { label: 'Moshi-Face*', val: 4.188 },
+        { label: 'DualTalk', val: 11.174 }
+      ]},
+      mos: { max: 5.0, unit: '/ 5', items: [
+        { label: 'FacePlex (Ours)', val: 3.303, hl: true, color: 'var(--ok)' },
+        { label: 'DualTalk', val: 2.948 },
+        { label: 'UniLS', val: 2.626 },
+        { label: 'ARTalk', val: 2.148 },
+        { label: 'Moshi-Face*', val: 1.774 }
+      ]},
+      nvr: { max: 5.0, unit: '/ 5', items: [
+        { label: 'FacePlex (Ours)', val: 3.303, hl: true, color: 'var(--ok)' },
+        { label: 'DualTalk', val: 2.748 },
+        { label: 'UniLS', val: 2.600 },
+        { label: 'Moshi-Face*', val: 2.052 },
+        { label: 'ARTalk', val: 1.729 }
+      ]}
+    };
+
+    function drawMainChart(key) {
+      const ds = mainDatasets[key];
+      renderBarSVG('mainChartBox', ds.items, ds.max, ds.unit, true);
+    }
+    drawMainChart('slve');
+
+    document.querySelectorAll('#mainMetricPills .m-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('#mainMetricPills .m-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        drawMainChart(btn.dataset.metric);
+      });
+    });
+
+    // Ablation Chart (L-FID trade-off)
+    renderBarSVG('ablationChartBox', [
+      { label: 'w/o SemReact (L-FID)', val: 0.759, hl: true, color: 'var(--ok)', text: '0.759 (最优 L-FID)' },
+      { label: 'w/o h-update (L-FID)', val: 1.378, text: '1.378' },
+      { label: 'Ours Full (L-FID)', val: 1.407, hl: true, color: 'var(--warn)', text: '1.407 (+85%)' },
+      { label: 'w/o Asym. (L-FID)', val: 1.731, text: '1.731' },
+      { label: 'w/ Cross-attn (L-FID)', val: 1.733, text: '1.733' }
+    ], 2.0, '', true);
+
+    // Window Placement Chart (Table 16)
+    renderBarSVG('windowChartBox', [
+      { label: '[-3, 0] 纯过去', val: 8.869 },
+      { label: '[-2, +1]', val: 8.377 },
+      { label: '[-1, +2]', val: 7.871 },
+      { label: '[0, +3] Ours', val: 7.162, hl: true, color: 'var(--ok)' },
+      { label: '[+1, +4]', val: 7.296 },
+      { label: '[+3, +6]', val: 7.343 }
+    ], 9.5, '', true);
+
+    // Latency Chart (Table 7)
+    renderBarSVG('latencyChartBox', [
+      { label: '80 ms 步长上限', val: 80.0, color: 'var(--warn)', text: '80.00 ms 预算', dec: 2 },
+      { label: 'H200 Fwd (不含渲染)', val: 42.16, hl: true, color: 'var(--ok)', text: '42.16 ms (+4.05 渲染)', dec: 2 },
+      { label: 'RTX 4090 Fwd', val: 55.13, hl: true, color: 'var(--primary)', text: '55.13 ms (+9.06 渲染)', dec: 2 },
+      { label: 'H200 Total (采集+Fwd)', val: 122.16, text: '122.16 ms', dec: 2 },
+      { label: '4090 Total (采集+Fwd)', val: 135.13, text: '135.13 ms', dec: 2 }
+    ], 150, 'ms', true);
+
+    // Renderer Speedup Chart (Table 5)
+    renderBarSVG('rendererChartBox', [
+      { label: 'Original FlexAvatar', val: 6.615, text: '6.615 ms (1.00×)' },
+      { label: '+ CUDA Graph', val: 4.102, text: '4.102 ms (1.61×)' },
+      { label: '+ Frame Pair', val: 3.123, text: '3.123 ms (2.12×)' },
+      { label: '+ QKPack (Triton)', val: 2.566, text: '2.566 ms (2.58×)' },
+      { label: '+ Folded Upsample', val: 2.329, text: '2.329 ms (2.84×)' },
+      { label: '+ Pre-casting (Final)', val: 2.026, hl: true, color: 'var(--ok)', text: '2.026 ms (3.27×)' }
+    ], 7.2, '', true);
+  </script>
+</body>
+</html>
