@@ -449,8 +449,8 @@
 
         <aside class="arch-inspector" id="archInspector">
           <div class="insp-head">
-            <div class="insp-title" id="inspTitle">CoSpeechGestureLM (Qwen2.5-0.5B)</div>
-            <span class="badge ok" id="inspBadge">已开源 · PASS</span>
+            <div class="insp-title" id="inspTitle">因果分块动作生成器（CoSpeechGestureLM）</div>
+            <span class="badge ok" id="inspBadge">已开源 · 实机通过</span>
           </div>
           <div style="font-size:12.5px;color:var(--muted);" id="inspSummary">
             因果分块自回归手势-表情生成器，每 0.8 s 融合说话/倾听双流条件并预测 6 个运动潜步（7.5 Hz）。
@@ -465,7 +465,7 @@
           </div>
           <div class="insp-block">
             <div class="insp-label">规格与实测核验</div>
-            <div id="inspStats" class="mono" style="font-size:12px;">参数：~696M（24层 d=896）| 源码：modeling_ellsa2.py | 本机 M4：CPU/MPS 18头前反传 loss=4.3329，梯度全有限</div>
+            <div id="inspStats" class="mono" style="font-size:12px;">参数量：约 696M（24 层，隐藏维 d=896）| 源码：modeling_ellsa2.py | RTX 4090 全量 138 条实测：对齐 A=0.7169，RTF=0.217；本机 M4 前反传验证通过</div>
           </div>
         </aside>
       </div>
@@ -750,76 +750,76 @@ CUDA_VISIBLE_DEVICES=6 WORK_ROOT=/mnt/nas2/hts/abc/07_ELLSA2 CACHE_ROOT=/tmp/ell
   // 2. Interactive Architecture Inspector
   const ARCH_DATA = {
     thinker: {
-      title: 'SALMONN-omni Thinker LLM',
-      badge: '论文完整版（未开源）', badgeCls: 'indigo',
-      summary: '全双工对话理解与文本生成主干，每 80 ms 消费输入语音表征并实时输出文本 token 或 <silence> 控制符。',
+      title: '全双工对话思考主干（SALMONN-omni Thinker）',
+      badge: '论文完整版 · 未开源', badgeCls: 'indigo',
+      summary: '全双工对话理解与文本生成主干，每 80 ms 消费输入语音表征并实时输出文本 token 或 <silence> 静默控制符。',
       pain: '突破传统回合制对话模型在听者阶段休眠的局限，使倾听流持续活跃并提供文本前瞻语境。',
       formula: 'h_k^L = FinalLayer(LLM_Thinker(UserSpeech_{<=k}))  @ 12.5 Hz',
-      stats: 'LLM 本体冻结，仅微调 LoRA (r=32, α=32, 13M 可训, Stage 4 LR×0.25) + 语音连接器 38M'
+      stats: 'LLM 本体冻结，仅微调 LoRA（r=32, α=32，13M 可训练，Stage 4 学习率倍率 0.25）+ 语音连接器 38M'
     },
     talker: {
-      title: 'Streaming Speech Synthesizer (Talker)',
-      badge: '论文完整版（未开源）', badgeCls: 'indigo',
-      summary: '接收 Thinker 每 8 个响应文本 token 的隐状态，流式合成 25 Hz 声学 token；在 <silence> 时休眠。',
-      pain: '将模型输出语音的语义内容与声学韵律同步传递给动作生成模块，驱动口型与伴随手势。',
-      formula: 'h_k^S = GroupPair(LayerNorm(TalkerStates_25Hz))  → 12.5 Hz (10 steps / 0.8s)',
-      stats: 'LoRA (r=16, α=32, 1M 可训, Stage 4 LR×0.5) + 合成连接器 10M；静默期输出替换为可学习 Null 向量'
+      title: '流式语音合成器（Talker Speech Synthesizer）',
+      badge: '论文完整版 · 未开源', badgeCls: 'indigo',
+      summary: '接收思考主干每 8 个响应文本 token 的隐状态，流式合成 25 Hz 声学 token；在输出 <silence> 静默期自动休眠。',
+      pain: '将模型输出语音的语义内容与声学韵律同步传递给动作生成模块，联合驱动口型与伴随手势。',
+      formula: 'h_k^S = GroupPair(LayerNorm(TalkerStates_25Hz))  → 12.5 Hz (10 步 / 0.8s)',
+      stats: 'LoRA（r=16, α=32，1M 可训练，Stage 4 学习率倍率 0.5）+ 合成连接器 10M；静默期输出替换为可学习空表征（Null）'
     },
     callhead: {
-      title: 'Contextual Semantic-Call Head',
-      badge: '论文完整版（未开源）', badgeCls: 'indigo',
-      summary: '在词表匹配命中候选短语端点时，混合 LLM 第 16、20、24 层隐状态判断当前语境是否适合做语义手势。',
-      pain: '解决语义手势稀疏与盲目关键词触发过拟合问题，将“何时调用”与“如何实现”解耦。',
+      title: '上下文语义调用头（Semantic-Call Head）',
+      badge: '论文完整版 · 未开源', badgeCls: 'indigo',
+      summary: '在词表匹配命中候选短语端点时，融合对话主干第 16、20、24 层隐状态，判断当前语境是否适合触发语义手势。',
+      pain: '解决语义手势稀疏与盲目关键词触发过拟合问题，将“何时调用”与“如何实现”显式解耦。',
       formula: 'p_i = Sigmoid(MLP(LN(Mix(h_i^{(16)}, h_i^{(20)}, h_i^{(24)})))) >= τ (0.706) + 2-token NMS',
-      stats: '参数量 2M | 308 条平衡测试集 F1 = 87.8%, Acc = 87.0% (TP/FP/FN/TN = 144/30/10/124)'
+      stats: '参数量 2M | 308 条平衡测试集 F1 = 87.8%，准确率 87.0%（混淆矩阵 TP/FP/FN/TN = 144/30/10/124）'
     },
     exemplar: {
-      title: '语义模板库与内联引导注入',
-      badge: '论文完整版（未开源）', badgeCls: 'indigo',
-      summary: '从 Seamless Interaction 121,054 源录制严选 3,227 条高可见度模板（1,125 动作族，2,072 唯一短语）。',
-      pain: '利用 Thinker 文本前瞻提前调度准备动作实现零额外延迟；仅注入 12 路身体/手部码，避免迁移模板说话人口型。',
-      formula: '[<|object_ref_start|>, GuideBodyHand_12cb (label=-100), <|object_ref_end|>] + SpeechChunk',
-      stats: '开源代码 inline_motion_exemplar.py 内置 101 条规则动作族，复用 Qwen 原有分隔符不扩词表'
+      title: '语义模板库与内联引导（Exemplar Library）',
+      badge: '论文完整版 · 未开源', badgeCls: 'indigo',
+      summary: '从 Seamless Interaction 121,054 段源录制中严选 3,227 条高可见度动作模板（1,125 个动作族，2,072 个唯一短语）。',
+      pain: '借助思考主干的文本前瞻提前调度准备动作，实现零额外延迟；仅注入 12 路身体/手部码，避免迁移模板说话人口型。',
+      formula: '[<|object_ref_start|>, 身体与手部 12 码本引导 (label=-100), <|object_ref_end|>] + 语音块',
+      stats: '开源源码 inline_motion_exemplar.py 内置 101 条规则动作族，复用 Qwen 原有分隔符且无需扩充词表'
     },
     spear: {
-      title: '冻结 Causal SPEAR 声学编码器',
-      badge: '冻结模块', badgeCls: 'primary',
-      summary: '22 层因果 Transformer 声学编码器，输入 16 kHz 128-bin fbank，输出 1280D 特征并 4 帧拼接降至 12.5 Hz。',
+      title: '冻结因果声学编码器（Causal SPEAR）',
+      badge: '冻结声学模块', badgeCls: 'primary',
+      summary: '22 层因果 Transformer 声学编码器，输入 16 kHz 128 维梅尔滤波器组特征，输出 1280 维特征并 4 帧拼接降至 12.5 Hz。',
       pain: '在全双工联合微调阶段保底底层声学-动作韵律对齐，防止对话隐状态早期梯度破坏已学动作先验。',
       formula: 'φ_k^r = MLP(Concat_4(LN(SPEAR(Fbank_r)))) ∈ R^{10×896}',
-      stats: '模型来源：marcoyang/transformer-causal-600m-spear-speech | 源码：streaming_transformer_encoder_v2/'
+      stats: '模型来源：marcoyang/transformer-causal-600m-spear-speech | 源码目录：streaming_transformer_encoder_v2/'
     },
     fusion: {
-      title: '双流隐状态残差融合接口',
-      badge: '连接器 15M', badgeCls: 'primary',
+      title: '双流隐状态残差融合（Residual Fusion）',
+      badge: '可训练连接器 · 15M', badgeCls: 'primary',
       summary: '按固定线性爬坡日程将对话主干倾听态与合成器说话态以残差形式叠加到冻结声学条件上。',
-      pain: '平滑过渡独立预训练生成器到全双工联合优化，保持说话与倾听双流时间网格严格对齐（0.8 s = 10 步）。',
+      pain: '实现从独立预训练生成器到全双工联合优化的平滑过渡，保持说话与倾听双流时间网格严格对齐（0.8 s = 10 步）。',
       formula: 'c_k^r = φ_k^r + γ_r(u) P_r(h_k^r),  γ_r(u) = 0.01 + min(u/2500, 1)(γ_r* - 0.01)',
-      stats: '终值 γ_L* = 0.10（倾听）, γ_S* = 0.25（说话）| 新增连接器参数 15M（Stage 4 LR×1.0）'
+      stats: '终值 γ_L* = 0.10（倾听流），γ_S* = 0.25（说话流）| 新增连接器参数 15M（Stage 4 学习率倍率 1.0）'
     },
     motionlm: {
-      title: 'CoSpeechGestureLM (Qwen2.5-0.5B)',
-      badge: '已开源 · PASS', badgeCls: 'ok',
-      summary: '因果分块自回归手势-表情生成器，每 0.8 s 融合说话/倾听双流条件并预测 6 个运动潜步（7.5 Hz）。',
-      pain: '兼顾实时流式低延迟与长程双工对话上下文建模，并支持自由/模板引导双模式统一生成。',
+      title: '因果分块动作生成器（CoSpeechGestureLM）',
+      badge: '已开源 · 实机通过', badgeCls: 'ok',
+      summary: '基于 Qwen2.5-0.5B-Instruct 的因果分块自回归手势-表情生成器，每 0.8 s 融合双流条件并预测 6 个运动潜步（7.5 Hz）。',
+      pain: '兼顾实时流式低延迟与长程双工对话上下文建模，并支持自由生成与模板引导双模式统一推理。',
       formula: 'p(z_k | z_<k, c_<=k) = Π_{j=1..6} Π_{q=1..18} p_θ(z_{k,j}^{(q)} | z_<k, z_{k,<j}, c_<=k)',
-      stats: '参数：~696M（24层 d=896）| 源码：modeling_ellsa2.py | 本机 M4：CPU/MPS 18头前反传 loss=4.3329 PASS'
+      stats: '参数量：约 696M（24 层，隐藏维 d=896）| 源码：modeling_ellsa2.py | RTX 4090 全量 138 条实测：对齐 A=0.7169，RTF=0.217'
     },
     heads: {
-      title: '18 路并行 RVQ 预测头 & 递减加权损失',
-      badge: '已开源 · PASS', badgeCls: 'ok',
-      summary: '同一潜步由共享隐状态经 18 个独立 Linear(896, 2048) 并行预测 6 上身 + 6 双手 + 4 非嘴部 + 2 嘴部码本。',
+      title: '18 路并行 RVQ 预测头（Parallel RVQ Heads）',
+      badge: '已开源 · 实机通过', badgeCls: 'ok',
+      summary: '同一潜步由共享隐状态经 18 个独立线性分类头并行预测 6 上身 + 6 双手 + 4 非嘴部表情 + 2 嘴部码本。',
       pain: '避免在码本深度维度上做二次自回归拉高延迟；通过递减权重优先保障主导运动能量的浅层码本精度。',
       formula: 'w = (1, .5, .25, .1, .05, .025; ×2; 1, .5, .25, .1; 1, .5)',
-      stats: '词表 2,048 × 18 路 | 本机 M4 验证：18 路 logits 形状 (2,6,64)，加权 CE 梯度全有限'
+      stats: '词表 2,048 × 18 路并行头 | 本机 M4 实测：18 路输出张量形状 (2,6,64)，加权交叉熵梯度全部有限'
     },
     vq: {
-      title: '3 路因果 RVQ-VAE 与 SVD 4+2 表情分词器',
-      badge: '已开源 · PASS', badgeCls: 'ok',
-      summary: '上身(78D)、双手(180D)各 6 码本；面部 FLAME 108D 经 SVD 8 维正交基拆分为 4 非嘴部 + 2 嘴部码本。',
+      title: '3 路因果运动与表情分词器（Causal RVQ-VAE）',
+      badge: '已开源 · 实机通过', badgeCls: 'ok',
+      summary: '上身（78 维）与双手（180 维）各采用 6 级残差码本；面部 FLAME 108 维经 SVD 8 维正交基拆分为 4 非嘴部 + 2 嘴部码本。',
       pain: '防止非嘴部表情淹没口型同步精度，并实现零右侧上下文的严格因果流式 30 Hz 解码。',
-      formula: 'ψ_mouth = B^T ψ,  ψ_other = (I - B B^T) ψ  (B ∈ R^{100×8}, 99.6836% energy)',
-      stats: '权重：553 MB | 本机 M4 验证：正交误差 1.65e-06，3×24 帧流式 vs 离线最大误差 5.22e-08'
+      formula: 'ψ_mouth = B^T ψ,  ψ_other = (I - B B^T) ψ  (B ∈ R^{100×8}，捕获 99.6836% 能量)',
+      stats: '权重总计 553 MB | 本机 M4 实测：SVD 正交最大误差 1.65e-06，3×24 帧严格流式与离线最大误差 5.22e-08'
     }
   };
 

@@ -474,14 +474,14 @@
 
         <div class="arch-detail" id="archDetail">
           <div>
-            <div class="arch-detail-tag" id="adTag">EXPERT-0 · FROZEN BACKBONE</div>
-            <h3 id="adTitle">Expert-0：冻结语音语言底座（GLM-4-Voice-9B）</h3>
-            <p id="adDesc">负责全部文本理解与语音生成。通过硬路由仅接收 Text 与 Speech token，并在注意力层严格屏蔽所有 Motion Key/Value，确保多模态训练后原有语言与对话能力逐比特零退化。</p>
+            <div class="arch-detail-tag" id="adTag">冻结主干 · 文本与语音底座</div>
+            <h3 id="adTitle">冻结语音语言专家（Expert-0 / GLM-4-Voice-9B）</h3>
+            <p id="adDesc">负责全部文本理解与语音生成。通过模态硬路由仅接收文本与语音离散词元，并在注意力层严格屏蔽所有动作分支的键/值（Key/Value），确保多模态训练后原有语言与对话能力逐比特零退化。</p>
           </div>
           <div class="arch-kv" id="adKv">
             <div class="arch-kv-row"><span>解决痛点</span><span>防止多模态微调灾难性遗忘</span></div>
-            <div class="arch-kv-row"><span>维度配置</span><span>40L · d=4096 · FFN=13696</span></div>
-            <div class="arch-kv-row"><span>开源轻量版</span><span>ViBES-Audio (0.5B, 24L, d=1024)</span></div>
+            <div class="arch-kv-row"><span>维度配置</span><span>40 层 · d=4096 · FFN=13696</span></div>
+            <div class="arch-kv-row"><span>开源轻量版</span><span>ViBES-Audio（0.5B，24 层，d=1024）</span></div>
             <div class="arch-kv-row"><span>源码定位</span><span>vibes/modeling_chatglm.py:4048</span></div>
           </div>
         </div>
@@ -787,46 +787,46 @@ ERROR &lt;urlopen error _ssl.c:1015: The handshake operation timed out&gt;</pre>
   // 2. Interactive Architecture Nodes
   const archInfo = {
     input_ts: {
-      tag: "INPUT · TEXT & SPEECH (12.5 HZ)",
-      title: "文本与语音输入流（TS 锚点）",
-      desc: "文本采用 GLM-4-9B Tiktoken（带词级时间戳）；语音采用 GLM-4-Voice Tokenizer（微调 Whisper-large-v3 + pooling + VQ，12.5 Hz，每组 26 tokens ≈ 2.08 秒）。两者共同构成 Fractional RoPE 的整数锚点。",
-      kv: [["音频帧率", "12.5 Hz (26 tok/grp)"], ["音频 Token ID", "152353 – 168735"], ["时间基准", "25 fps 统一主时钟"], ["源码定位", "inference/inference_face.py:128"]]
+      tag: "多模态输入 · 文本与 12.5 Hz 语音流",
+      title: "文本与语音输入流（Text + Speech）",
+      desc: "文本采用 GLM-4-9B Tiktoken 分词（附带词级时间戳）；语音采用 GLM-4-Voice 分词器（微调 Whisper-large-v3 加池化与矢量量化，12.5 Hz，每组 26 个词元约 2.08 秒）。两者共同构成多模态分数旋转位置编码的整数锚点。",
+      kv: [["音频帧率", "12.5 Hz（每组 26 词元）"], ["音频词元编号", "152353 – 168735"], ["时间基准", "25 fps 统一主时钟"], ["源码定位", "inference/inference_face.py:128"]]
     },
     input_mo: {
-      tag: "INPUT · 3D FACE & BODY MOTION",
-      title: "3D 面部与身体离散动作流",
-      desc: "面部采用 FLAME 112D（6D 头姿 + 6D 下颌 + 100D 表情），无时间下采样保持 25 fps（每组 53 tok）；身体采用 SMPL-X 55 关节分部 VQ-VAE（Upper/Lower/Hands，4× 下采样至 6.25 fps）。",
-      kv: [["面部表示", "FLAME 112D · 25 fps"], ["身体表示", "SMPL-X 55J · 6.25 fps"], ["动作词表", "1282 (共语音) / 514 (H3D)"], ["源码定位", "training/train_vibes.py:466"]]
+      tag: "多模态输入 · 3D 面部与全身动作流",
+      title: "面部与身体离散动作流（Face + Body Motion）",
+      desc: "面部采用 112 维 FLAME 参数（6 维头姿 + 6 维下颌 + 100 维表情），不做时间下采样保持 25 fps（每组 53 个词元）；身体采用 SMPL-X 55 关节分部 VQ-VAE（上身/下身/双手，4 倍下采样至 6.25 fps）。",
+      kv: [["面部表示", "FLAME 112 维 · 25 fps"], ["身体表示", "SMPL-X 55 关节 · 6.25 fps"], ["动作词表规模", "1282（共语音）/ 514（H3D）"], ["源码定位", "training/train_vibes.py:466"]]
     },
     expert0: {
-      tag: "EXPERT-0 · FROZEN BACKBONE",
-      title: "Expert-0：冻结语音语言底座（GLM-4-Voice-9B）",
-      desc: "负责全部文本理解与语音生成。通过硬路由仅接收 Text 与 Speech token，并在注意力层严格屏蔽所有 Motion Key/Value，确保多模态训练后原有语言与对话能力逐比特零退化。",
-      kv: [["解决痛点", "防止多模态微调灾难性遗忘"], ["维度配置", "40L · d=4096 · FFN=13696"], ["开源轻量版", "ViBES-Audio (0.5B, 24L, d=1024)"], ["源码定位", "vibes/modeling_chatglm.py:4048"]]
+      tag: "冻结主干 · 文本与语音底座",
+      title: "冻结语音语言专家（Expert-0 / GLM-4-Voice-9B）",
+      desc: "负责全部文本理解与语音生成。通过模态硬路由仅接收文本与语音离散词元，并在注意力层严格屏蔽所有动作分支的键/值（Key/Value），确保多模态训练后原有语言与对话能力逐比特零退化。",
+      kv: [["解决痛点", "防止多模态微调灾难性遗忘"], ["维度配置", "40 层 · d=4096 · FFN=13696"], ["开源轻量版", "ViBES-Audio（0.5B，24 层，d=1024）"], ["源码定位", "vibes/modeling_chatglm.py:4048"]]
     },
     slb_attn: {
-      tag: "CROSS-MODAL · SLB-ATTN",
-      title: "SLB-Attn（语音–语言–行为单向交叉注意力）",
-      desc: "在交错序列上施加非对称因果掩码：Expert-0 严格只看历史 TS（speech_query_allowed）；Expert-1 因果读取历史 TS 与自身历史 Motion（motion_query_allowed）。注：论文公式省略了 Motion 自回归项，源码实际包含。",
-      kv: [["掩码函数", "build_vibes_interleaved_attention_mask"], ["注意力后端", "FlashAttn-2 (CUDA) / SDPA (降级)"], ["本机实测", "Expert-0 梯度为 False (零泄漏)"], ["源码定位", "vibes/modeling_chatglm.py:2700"]]
+      tag: "跨模态交互 · 单向因果注意力桥",
+      title: "语音–语言–行为注意力（SLB-Attn）",
+      desc: "在交错多模态序列上施加非对称因果掩码：语音语言专家严格只看历史文本与语音；动作专家因果读取历史文本/语音以及自身历史动作。注：论文公式省略了动作自回归历史项，源码掩码实际完整包含。",
+      kv: [["掩码实现", "build_vibes_interleaved_attention_mask"], ["注意力后端", "FlashAttn-2（CUDA）/ SDPA（降级）"], ["本机实测", "Expert-0 梯度为 False（零泄漏）"], ["源码定位", "vibes/modeling_chatglm.py:2700"]]
     },
     expert1: {
-      tag: "EXPERT-1 · TRAINABLE SIDECAR",
-      title: "Expert-1：轻量化可训练动作专家（~430M）",
-      desc: "参考 π0 窄侧车设计，仅占总参数 4.6%，训练时仅保存 Expert-1（~0.86 GB），加载时与冻结底座合并。注意：开源实现将 Face 与 Body 拆为两个独立双专家模型，联合推理顺序加载。",
-      kv: [["维度配置", "40L · d=512 · FFN=4096"], ["权重体积", "~0.86 GB (BF16, Expert-1 only)"], ["训练配置", "4×L40S 1 周 · ZeRO-2 · lr=1e-4"], ["源码定位", "training/expert_io.py:26-154"]]
+      tag: "可训练侧车 · 轻量动作专家",
+      title: "可训练动作专家（Expert-1 / Motion Sidecar）",
+      desc: "借鉴 π0 窄侧车架构，仅占总参数量 4.6%，训练时仅保存动作专家权重（约 0.86 GB），加载时与冻结底座自动合并。注意：开源代码将面部与身体拆分为两个独立双专家模型，联合推理时顺序加载。",
+      kv: [["维度配置", "40 层 · d=512 · FFN=4096"], ["权重体积", "约 0.86 GB（BF16，仅 Expert-1）"], ["训练配置", "4×L40S 训练 1 周 · ZeRO-2 · lr=1e-4"], ["源码定位", "training/expert_io.py:26-154"]]
     },
     frac_rope: {
-      tag: "ALIGNMENT · FRACTIONAL ROPE",
-      title: "Multi-modal Fractional RoPE（多模态分数旋转位置编码）",
-      desc: "TS 锚点分配连续整数索引 s=0,1,2...，不破坏冻结底座预训练位置分布；动作 token 根据物理时间戳 u(t) 在相邻锚点间线性插值获得分数索引 s_t = s_a_i + α_t，彻底解决跨帧率对齐难题。",
-      kv: [["解决痛点", "高频动作插入拉偏冻结 LLM 位置"], ["起始偏移", "Face -0.2 · Upper/Lower/Hand -0.4/-0.6/-0.8"], ["本机实测", "最大单位范数误差 5.96e-08"], ["源码定位", "vibes/modeling_chatglm.py:1504"]]
+      tag: "跨帧率对齐 · 分数旋转位置编码",
+      title: "多模态分数旋转位置编码（Fractional RoPE）",
+      desc: "文本与语音锚点分配连续整数索引 s=0,1,2...，不破坏冻结底座预训练好的相对位置分布；动作词元按物理时间戳 u(t) 在相邻锚点间线性插值获得分数索引 s_t = s_a_i + α_t，彻底解决跨帧率对齐难题。",
+      kv: [["解决痛点", "高频动作插入拉偏冻结 LLM 位置"], ["起始相位偏移", "面部 -0.2 · 上身/下身/手 -0.4/-0.6/-0.8"], ["本机实测", "最大单位范数误差 5.96e-08"], ["源码定位", "vibes/modeling_chatglm.py:1504"]]
     },
     decoders: {
-      tag: "OUTPUT · WAVEFORM & 3D MESH",
-      title: "多模态解码与 3D 渲染管线",
-      desc: "语音 token 经 CosyVoice Flow + HiFT 解码为 22.05 kHz 波形；面部经 LoM Face VQ-VAE 解码为 FLAME 112D；身体经分部 VQ-VAE + Global VAE（由下肢 54D 恢复根平移，长序列存在漂移）合并输出 SMPL-X 2020。",
-      kv: [["音频输出", "22.05 kHz WAV (CosyVoice)"], ["3D 输出", "SMPL-X .npz (25 fps) + PyTorch3D .mp4"], ["本机实测", "Face VQ-VAE (1,52)→(1,52,112) PASS"], ["源码定位", "inference/inference_face_body.py:9"]]
+      tag: "多模态解码 · 语音波形与 3D 网格",
+      title: "语音声码器与 3D 动作解码管线（CosyVoice + VQ-VAE）",
+      desc: "语音词元经 CosyVoice Flow 与 HiFT 声码器解码为 22.05 kHz 波形；面部经 LoM Face VQ-VAE 解码为 112 维 FLAME 参数；身体经分部 VQ-VAE 与全局平移 VAE（由下肢 54 维恢复根平移，长序列存在漂移）合并输出 SMPL-X 2020。",
+      kv: [["音频输出", "22.05 kHz WAV（CosyVoice）"], ["3D 输出", "SMPL-X .npz（25 fps）+ PyTorch3D .mp4"], ["本机实测", "Face VQ-VAE (1,52)→(1,52,112) 通过"], ["源码定位", "inference/inference_face_body.py:9"]]
     }
   };
 

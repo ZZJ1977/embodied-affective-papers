@@ -861,60 +861,60 @@ function toggleTheme() {
 // Interactive Architecture Inspector
 const NODES = {
   input: {
-    badge: 'INPUT · HALF-DUPLEX', color: 'var(--warn)', bg: 'var(--warn-soft)',
-    title: '用户语音与多轮对话历史',
-    pain: '接收用户 16 kHz 语音及最多 3 轮对话历史（历史助理轮次仅保留文本），但当前仍为半双工，需待用户说完才触发响应。',
-    mech: '多轮场景由 prefix_cache.py 离线预填充历史 LM KV Cache 与 FastSRH KV Cache，当前轮次仅增量预填充用户音频。',
-    spec: '源码：inference/prefix_cache.py · 样例 user.wav 18.01 s (24 kHz)'
+    badge: '用户输入 · 半双工交互', color: 'var(--warn)', bg: 'var(--warn-soft)',
+    title: '用户语音与多轮对话历史（User Input）',
+    pain: '接收用户 16 kHz 语音及最多 3 轮对话历史（历史助理轮次仅保留文本），当前仍为半双工模式，需待用户说完后触发响应。',
+    mech: '多轮场景由 prefix_cache.py 离线预填充历史语言模型与 FastSRH 的 KV 缓存，当前轮次仅增量预填充用户音频。',
+    spec: '源码：inference/prefix_cache.py · 样例 user.wav 18.01 s（24 kHz）'
   },
   llm: {
-    badge: 'FROZEN · 5 Hz BACKBONE', color: 'var(--frozen)', bg: 'var(--frozen-soft)',
-    title: 'Shared LLM (Fun-Audio-Chat-8B)',
+    badge: '冻结主干 · 5 Hz 语义底座', color: 'var(--frozen)', bg: 'var(--frozen-soft)',
+    title: '共享语言大模型（Shared LLM · Fun-Audio-Chat-8B）',
     pain: '避免端到端微调 8B 主干破坏原有口语理解与多轮对话能力，同时为下游提供富含语境与情感的语义隐状态。',
-    mech: '以 5 Hz（每步 200 ms）输出语言隐状态，全程冻结；文本交叉熵损失仅作日志记录，不反传更新。',
-    spec: '源码：funaudiochat/modeling_motion_cfm.py:L797-809 · 显存占比主体 (~16 GB BF16)'
+    mech: '以 5 Hz（每步 200 ms）输出语言隐状态，全程冻结参数；文本交叉熵损失仅作日志记录，不参与反向传播更新。',
+    spec: '源码：funaudiochat/modeling_motion_cfm.py:L797-809 · 显存占比主体（约 16 GB BF16）'
   },
   jrh: {
-    badge: 'LORA r=16 · 25 Hz CORE', color: 'var(--lora)', bg: 'var(--lora-soft)',
-    title: 'Joint Refined Head (JRH)',
+    badge: 'LoRA 微调 (r=16) · 25 Hz 核心表征', color: 'var(--lora)', bg: 'var(--lora-soft)',
+    title: '联合精修表征头（Joint Refined Head）',
     pain: '消除“先合成语音再驱动人脸”的级联信息瓶颈，使语音和面部共享同一对话语境表征。',
     mech: '28 层 Qwen3（crq_transformer）将 5 Hz 隐状态解组为 5 帧 25 Hz 向量；在 output_matching 之前提取 H_t ∈ R^(5×1024)，联合受 L_speech + L_motion 监督。',
-    spec: '源码：modeling_motion_cfm.py:L249-478, fast_gen.py:L34-216 · FastSRHMotion CUDA Graph 消除 ~97% CPU launch 开销'
+    spec: '源码：modeling_motion_cfm.py:L249-478, fast_gen.py:L34-216 · FastSRHMotion CUDA 图捕获消除约 97% CPU 启动开销'
   },
   speech: {
-    badge: 'FROZEN · STREAMING AUDIO', color: 'var(--frozen)', bg: 'var(--frozen-soft)',
-    title: 'Speech Branch (CosyVoice 3)',
+    badge: '冻结分支 · 流式语音合成', color: 'var(--frozen)', bg: 'var(--frozen-soft)',
+    title: '流式语音解码分支（Speech Branch · CosyVoice 3）',
     pain: '保证高自然度零样本音色克隆，同时支持无需等待整句结束的增量音频吐包。',
-    mech: 'JRH 经 lm_head 采样 25 Hz 离散语音 token（0..6560）；CosyVoice 3 因果流匹配解码器设 static_chunk_size = 2*hop，每 25+3 token 吐 1 s 包（尾留 0.16 s 跨块平滑）。',
-    spec: '源码：inference/stream_worker.py:L55-129 · 权重 9.75 GB · 24 kHz PCM'
+    mech: 'JRH 经 lm_head 采样 25 Hz 离散语音编码（0..6560）；CosyVoice 3 因果流匹配解码器设 static_chunk_size = 2×hop，每 25+3 帧吐 1 s 音频包（尾留 0.16 s 跨块平滑）。',
+    spec: '源码：inference/stream_worker.py:L55-129 · 权重 9.75 GB · 输出 24 kHz PCM 音频流'
   },
   portrait: {
-    badge: 'REFERENCE IDENTITY', color: 'var(--muted)', bg: 'var(--surface-2)',
-    title: '参考肖像与音色样本',
-    pain: '实现零样本换人与换声，无需针对特定目标人物微调模型。',
-    mech: 'portrait.png 按训练一致参数（increase_area 0.25 / top 0.5）裁剪为 512×512；voice_ref.wav 提取声纹提示向量。',
-    spec: '源码：inference/javis.py:L123-197 · 样例 portrait.png 512×512, voice_ref.wav 15.47 s'
+    badge: '参考身份与音色条件', color: 'var(--muted)', bg: 'var(--surface-2)',
+    title: '参考肖像与音色样本（Ref Portrait）',
+    pain: '实现零样本换人与换声，无需针对特定目标人物重新微调模型。',
+    mech: 'portrait.png 按训练一致的人脸裁剪参数（外扩 0.25 / 顶偏 0.5）裁切为 512×512；voice_ref.wav 用于提取目标声纹提示向量。',
+    spec: '源码：inference/javis.py:L123-197 · 样例 portrait.png 512×512，voice_ref.wav 15.47 s'
   },
   fenc: {
-    badge: 'FROZEN · RUN ONCE', color: 'var(--frozen)', bg: 'var(--frozen-soft)',
-    title: 'FLOAT Motion & Appearance Encoder',
-    pain: '提供全局参考面部状态 g 与恒定外观特征 (wa0, feats0)，避免逐帧重复编码肖像。',
-    mech: '对话开始前仅前向一次：enc_motion(x0) 提取 20 维初始状态 gcond，net_app(x0) 提取多尺度外观特征。',
-    spec: '源码：inference/javis.py:L180-198 · 训练期使用同人同视频 ≥2 轮间隔 sibling gcond 防泄漏'
+    badge: '冻结编码器 · 对话前仅运行一次', color: 'var(--frozen)', bg: 'var(--frozen-soft)',
+    title: '肖像动作与外观编码器（FLOAT Encoder）',
+    pain: '提取全局参考面部状态 g 与恒定外观特征（wa0, feats0），避免逐帧重复编码参考肖像。',
+    mech: '对话开始前仅前向计算一次：enc_motion(x0) 提取 20 维初始面部状态 gcond，net_app(x0) 提取多尺度外观特征。',
+    spec: '源码：inference/javis.py:L180-198 · 训练期采用同人同视频间隔 ≥2 轮的跨片段 gcond 防止捷径泄漏'
   },
   cfm: {
-    badge: 'FULL TRAIN · 103.91M', color: 'var(--train)', bg: 'var(--train-soft)',
-    title: 'Motion Decoder (MotionCFMHead)',
-    pain: '替代极慢的高维视频隐空间扩散，在 20 维低维运动空间以 O(1) 恒定窗口实现低时延高同步动作生成。',
-    mech: '8 层双向 DiT (d=1024, 8H, SwiGLU)，固定 22-token 序列 [τ, g, H_t, H_(t+1), M_(t-1), X_τ]；OT-CFM 线性路径 + LogitNormal(τ)；推理用 10 步 Euler + Sway(1.0) + CFG-Zero*(w=2.0)。',
-    spec: '本机实测：103,914,516 参数 · MPS vs CPU 采样误差 8.345e-07 · CUDA 下 GraphedCFM 单图捕获'
+    badge: '全量可训练 · 103.91M 流匹配动作头', color: 'var(--train)', bg: 'var(--train-soft)',
+    title: '流匹配动作解码器（MotionCFMHead）',
+    pain: '替代极慢的高维视频隐空间扩散，在 20 维低维运动空间以 O(1) 恒定窗口实现低时延、高同步面部动作生成。',
+    mech: '8 层双向 DiT（d=1024, 8 头, SwiGLU），固定 22 步输入序列 [τ, g, H_t, H_(t+1), M_(t-1), X_τ]；采用 OT-CFM 线性路径与 LogitNormal(τ) 采样，推理执行 10 步 Euler + Sway(1.0) + CFG-Zero*(w=2.0)。',
+    spec: '实测：103,914,516 参数 · RTX 4090 GraphedCFM 耗时 7.09 ms/块（3.91× 无损加速，误差 0.00e+00）'
   },
   fdec: {
-    badge: 'FROZEN · CC BY-NC-ND 4.0', color: 'var(--warn)', bg: 'var(--warn-soft)',
-    title: 'FLOAT Motion Renderer (Synthesis)',
+    badge: '冻结渲染器 · 非商业研究许可', color: 'var(--warn)', bg: 'var(--warn-soft)',
+    title: '人脸动作渲染器（FLOAT Renderer）',
     pain: '将低维 20 维运动系数实时解码为 512×512 逼真人脸视频帧。',
-    mech: 'frame_t = dec(wa0 + M_t @ Q, feats0)，其中 Q ∈ R^(20×512) 由解码器方向矩阵 QR 分解得到；流式进程每攒够 25 帧批量渲染 1 秒视频包。',
-    spec: '源码：inference/stream_worker.py:L73-96 · 权重 float.pth (~0.8 GB) 仅限非商业研究'
+    mech: '按 frame_t = dec(wa0 + M_t @ Q, feats0) 合成图像，其中正交基底 Q ∈ R^(20×512) 由解码器方向矩阵 QR 分解得到；流式进程每攒够 25 帧批量渲染 1 秒视频包。',
+    spec: '源码：inference/stream_worker.py:L73-96 · 权重 float.pth（789 MB）遵循 CC BY-NC-ND 4.0 许可'
   }
 };
 

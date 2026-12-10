@@ -622,21 +622,21 @@
 
       <div class="panel detail-box" id="archDetail">
         <div>
-          <div class="detail-tag" id="dTag">STAGE 0 · 对话底座</div>
-          <div class="detail-title" id="dTitle">冻结 Moshi 7B 内部对齐 Token 流</div>
+          <div class="detail-tag" id="dTag">阶段 0 · 全双工对话底座</div>
+          <div class="detail-title" id="dTitle">冻结全双工对话底座（Moshi 7B 内部对齐 Token 流）</div>
           <div class="detail-sec">
             <h4>解决什么痛点</h4>
-            <p id="dPain">传统 LLM-ECA 需要 ASR → LLM → TTS → wav2vec 串行级联，引入数百毫秒延迟且丢失实时对话韵律。MIBURI 直接截取 Moshi 内部 12.5 Hz 语音与文本 token 流。</p>
+            <p id="dPain">传统具身对话系统需要经过语音识别 → 大模型 → 语音合成 → 声学编码串行级联，引入数百毫秒延迟且丢失实时对话韵律。MIBURI 直接截取 Moshi 内部 12.5 Hz 语音与文本 token 流。</p>
           </div>
           <div class="detail-sec">
             <h4>核心机制 / 公式</h4>
-            <div class="formula-box" id="dFormula">f_speech ∈ R^(T × 8 × 4096)  (8 级音频码本查表求和)
-f_text   ∈ R^(T × 1 × 4096)  (1 路文本流)
-时间分辨率: 12.5 tokens/s = 0.08 s/token = 2 帧 @ 25 FPS</div>
+            <div class="formula-box" id="dFormula">f_speech ∈ R^(T × 8 × 4096)  （8 级音频码本查表求和）
+f_text   ∈ R^(T × 1 × 4096)  （1 路文本流）
+时间分辨率：12.5 步/秒 = 0.08 秒/步 = 2 帧（25 FPS）</div>
           </div>
         </div>
         <div class="detail-meta" id="dMeta">
-          源码: miburi/models/gesture_lm.py:process_conditions · 显存瓶颈: bf16 权重约 15 GB（官方要求 ≥24 GB GPU）
+          源码：miburi/models/gesture_lm.py:process_conditions · 显存占用：bf16 权重约 15 GB（官方要求 ≥24 GB GPU）
         </div>
       </div>
     </section>
@@ -896,53 +896,53 @@ FileNotFoundError: Upper-body idle motion slice not found: configs/tokens_idle_s
     // Interactive Architecture Details
     const NODES = {
       mimi: {
-        tag: 'STAGE 0 · 语音编解码',
-        title: 'Mimi 流式音频编解码器 (12.5 Hz)',
+        tag: '阶段 0 · 语音编解码',
+        title: '流式音频编解码器（Mimi · 12.5 Hz）',
         pain: '将 24 kHz 连续语音实时离散化为 8 级残差声学/语义码本，与 Moshi 7B 和 MIBURI 共享统一的 80 ms 时间步。',
-        formula: '24,000 Hz PCM → 1920 samples/frame → 12.5 Hz (8 codebooks)\n每个时间步精确对应 0.08 s 音频与 2 帧 25 FPS 动作',
-        meta: '源码: miburi/models/compression.py (MimiModel) · 底层流式测试 32/32 PASS'
+        formula: '24,000 Hz 音频波形 → 1920 采样点/帧 → 12.5 Hz（8 级码本）\n每个时间步精确对应 0.08 秒音频与 2 帧（25 FPS）动作',
+        meta: '源码：miburi/models/compression.py（MimiModel）· 底层流式单测 32/32 通过'
       },
       moshi: {
-        tag: 'STAGE 0 · 全双工对话底座',
-        title: '冻结 Moshi 7B 内部对齐 Token 流',
-        pain: '传统 LLM-ECA 需经 ASR → LLM → TTS → wav2vec 级联，延迟高且割裂语义。MIBURI 直接截取 Moshi 内部语音与文本 token 流。',
-        formula: 'f_speech ∈ R^(T × 8 × 4096)  (audio_procemb[0..7] 查表求和)\nf_text   ∈ R^(T × 1 × 4096)  (text_procemb 查表)\nTable 5 消融: Moshi 特征 FGD 0.480 显著优于 wav2vec 0.665',
-        meta: '源码: miburi/models/gesture_lm.py:339 · 显存占用: bf16 ~15 GB (需 ≥24 GB GPU)'
+        tag: '阶段 0 · 全双工对话底座',
+        title: '冻结全双工对话底座（Moshi 7B 内部对齐 Token 流）',
+        pain: '传统具身对话系统需要经过语音识别 → 大模型 → 语音合成 → 声学编码串行级联，延迟高且割裂语义。MIBURI 直接截取 Moshi 内部语音与文本 token 流。',
+        formula: 'f_speech ∈ R^(T × 8 × 4096)  （audio_procemb[0..7] 查表求和）\nf_text   ∈ R^(T × 1 × 4096)  （text_procemb 查表）\n表 5 消融：Moshi 内部特征 FGD 0.480 显著优于 wav2vec（0.665）',
+        meta: '源码：miburi/models/gesture_lm.py:339 · 显存占用：bf16 约 15 GB（需 ≥24 GB GPU）'
       },
       temporal: {
-        tag: 'STAGE 1A · 时间维因果建模',
-        title: 'Temporal Transformer (4 层 2 头 d=256)',
-        pain: '若将 T×K 展平为一维序列，注意力窗口膨胀 20 倍且推理步耗时翻倍（96 ms）。拆出时间维后每步仅聚合上一帧 K=20 嵌入。',
-        formula: 'h_t = T_temporal(g_(<t), f_speech_(<=t), f_text_(<=t), f_id)\ng_(t,1) = Softmax(Linear(h_t))\nKV-Cache: Self-Attn ctx=25 (2s) · Cross-Attn mem=50 (4s)',
-        meta: '源码: miburi/models/gesture_lm.py:forward_temporal · Top-p=0.8, temp=0.9'
+        tag: '阶段 1A · 时间维因果建模',
+        title: '时间维因果变换器（Temporal Transformer · 4 层 2 头）',
+        pain: '若将 T×K 展平为一维序列，注意力窗口膨胀 20 倍且推理步耗时翻倍（96 ms）。拆出时间维后每步仅聚合上一帧 K=20 码本嵌入。',
+        formula: 'h_t = T_temporal(g_(<t), f_speech_(<=t), f_text_(<=t), f_id)\ng_(t,1) = Softmax(Linear(h_t))\n键值缓存：自注意力窗口 25 步（2 秒）· 交叉注意力窗口 50 步（4 秒）',
+        meta: '源码：miburi/models/gesture_lm.py:forward_temporal · 核采样 Top-p=0.8，温度 0.9'
       },
       kinematic: {
-        tag: 'STAGE 1B · 运动学深度建模',
-        title: 'Kinematic / Depth Transformer (2 层 1 头)',
-        pain: '在固定时间步 t 内沿身体部位与残差层级 k=2..20 自回归预测其余 19 级码本，并对相关性弱的下身 8 码本屏蔽语音交叉注意力。',
-        formula: 'g_(t,k) = T_kinematic(h_t, g_(t,<k), f_speech_t, f_text_t, f_id)\n每步独立权重 (depformer_weights_per_step=True)\nTable 6 消融: 步耗时 0.096s → 0.035s (-63.5%), FGD 1.256 → 0.480',
-        meta: '源码: miburi/models/gesture_lm.py:forward_depth · GTDM3 总参 303.5M (可训练 105.3M)'
+        tag: '阶段 1B · 运动学深度建模',
+        title: '运动学深度变换器（Kinematic / Depth Transformer · 2 层 1 头）',
+        pain: '在固定时间步 t 内沿身体部位与残差层级 k=2..20 自回归预测其余 19 级码本，并对语音相关性弱的下身 8 码本屏蔽交叉注意力以节省算力。',
+        formula: 'g_(t,k) = T_kinematic(h_t, g_(t,<k), f_speech_t, f_text_t, f_id)\n逐级独立权重（depformer_weights_per_step=True）\n表 6 消融：单步耗时 0.096s → 0.035s（降 63.5%），FGD 1.256 → 0.480',
+        meta: '源码：miburi/models/gesture_lm.py:forward_depth · GTDM3 总参 303.5M（可训练 105.3M）'
       },
       aux: {
-        tag: 'TRAINING · 表现力辅助目标',
-        title: 'Gumbel-Softmax InfoNCE + VAD 损失',
-        pain: '纯交叉熵自回归易坍缩到平均姿态（mean-pose），且倾听期易产生幻影手势。',
-        formula: 'z = Σ_k GumbelSoftmax(o_k, τ=0.4) · C_k  (直通估计器 STE)\nL = L_CE + α·L_con(InfoNCE, seg=12) + β·L_va(4层MLP BCE)\n源码核对: α=0.1, β=0.05 (论文写0.01), face_loss_weight=2.5',
-        meta: '源码: scripts/trainers/uflgtdm3_trainer.py:817 · Table 7: FGD 0.499 → 0.480'
+        tag: '训练阶段 · 表现力辅助目标',
+        title: '表现力辅助训练目标（Gumbel-Softmax InfoNCE + VAD）',
+        pain: '纯交叉熵自回归模型容易坍缩到保守的平均姿态（mean-pose），且在倾听阶段容易出现无意义的“幻影手势”。',
+        formula: 'z = Σ_k GumbelSoftmax(o_k, τ=0.4) · C_k  （直通估计器 STE）\nL = L_CE + α·L_con（分段 InfoNCE，段长 12）+ β·L_va（4 层 MLP 二分类）\n源码核对：α=0.1，β=0.05（论文写 0.01），面部损失加权 face_loss_weight=2.5',
+        meta: '源码：scripts/trainers/uflgtdm3_trainer.py:817 · 表 7 消融：FGD 0.499 → 0.480'
       },
       codecs: {
-        tag: 'STAGE 2 · 流式因果动作解码',
-        title: '三部位独立流式因果 RVQ-VAE Codec',
-        pain: '单级 VQ-VAE 丢失手指与表情细节导致动作卡顿；大时间窗破坏实时性。三部位解耦 + 2 帧/步（80 ms）平衡精细度与低延迟。',
-        formula: 'Upper+Hands: 43 关节×6D = 258D (K=8, 25.09M)\nLower+Trans: 9 关节×6D+3vel+4contact = 61D (K=8, 24.94M)\nFace+Exp:    1 下颌×6D+100 FLAME = 106D (K=4, 24.92M)',
-        meta: '源码: miburi/models/gesture_codec.py · Table 8: K=8 重建 MPJPE=16 mm'
+        tag: '阶段 2 · 流式因果动作解码',
+        title: '三部位流式因果动作编解码器（RVQ-VAE Codecs）',
+        pain: '单级 VQ-VAE 容易丢失手指与面部细粒度导致动作卡顿，而大时间窗会破坏实时性。三部位解耦 + 2 帧/步（80 ms）兼顾精细度与低延迟。',
+        formula: '上身与双手：43 关节 × 6D = 258 维（K=8，25.09M 参数）\n下身与位移：9 关节 × 6D + 3 维速度 + 4 维足底接触 = 61 维（K=8，24.94M）\n面部与表情：1 下颌 × 6D + 100 维 FLAME 表情 = 106 维（K=4，24.92M）',
+        meta: '源码：miburi/models/gesture_codec.py · 表 8 消融：K=8 重建误差 MPJPE 降至 16 mm'
       },
       render: {
-        tag: 'OUTPUT · 3D 实时渲染',
-        title: 'SMPL-X 拼接 + Viser Web 看板',
-        pain: '单进程复用事件循环传输 ~3 MB/s Viser 网格流会导致 20% 步超时，源码拆分 front_proxy 并加入静默空闲替换与足部锁定。',
-        formula: '6D → Rotation Matrix → Axis-Angle (165D) + 100D Exp + 3D Trans\nDemo 选项: --idle-motion-replace (默认开) · --foot-locking · --ground-character',
-        meta: '源码: miburi/gest-server.py · RTX 3090 含渲染 36 ms/frame'
+        tag: '输出阶段 · 3D 实时渲染',
+        title: '全身网格拼接与实时渲染（SMPL-X + Viser）',
+        pain: '单进程复用事件循环传输约 3 MB/s 的 Viser 网格流会导致 20% 步骤超时，源码拆分独立前端代理并加入静默空闲替换与足部锁定后处理。',
+        formula: '6D 旋转 → 旋转矩阵 → 轴角（165 维）+ 100 维表情 + 3 维全局位移\n实时演示选项：静默动作替换（默认开启）· 足部锁定 · 角色接地修正',
+        meta: '源码：miburi/gest-server.py · RTX 3090 含渲染 36 ms/帧；RTX 4090 实测联合推理 51.71 ms/步'
       }
     };
 

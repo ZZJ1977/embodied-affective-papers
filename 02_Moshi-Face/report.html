@@ -717,8 +717,8 @@
         </div>
 
         <aside class="arch-inspector" id="archInspector">
-          <div class="inspector-tag" id="insTag">MODULE INSPECTOR</div>
-          <div class="inspector-title" id="insTitle">RQ-Transformer (Moshi 7B 主干)</div>
+          <div class="inspector-tag" id="insTag">模块详情讲解</div>
+          <div class="inspector-title" id="insTitle">残差量化主干网络（RQ-Transformer）</div>
           <div class="inspector-kv" id="insBody"></div>
         </aside>
       </div>
@@ -959,44 +959,44 @@ MPS avail: True | Selected device: mps
     // 2. Interactive Architecture Inspector
     const NODE_INFO = {
       "face-codec": {
-        tag: "STAGE 1 · NON-CAUSAL VQ-VAE",
-        title: "Face Codec（3D 面部运动编解码器）",
-        pain: "原始 3D FLAME 网格（5,143 顶点 × 3 坐标 @ 25 fps）维度过高且帧率与 Mimi 音频（12.5 Hz）不匹配，无法直接接入 Moshi 离散流。",
+        tag: "阶段一 · 非因果矢量量化编解码器",
+        title: "面部运动编解码器（Face Codec · VQ-VAE）",
+        pain: "原始 3D FLAME 网格（5,143 顶点 × 3 坐标，25 fps）维度过高，且帧率与 Mimi 音频（12.5 Hz）不匹配，无法直接接入 Moshi 离散流。",
         formula: "Z = E(X_{1:T}) ∈ R^{T'N×C}, r=T/T'=2, L_vq = L_rec(L1) + λ_q L_q + λ_vel L_vel",
-        spec: "N=8 独立码本索引 / 帧，K=256，C=128；70h VHAP 数据，AdamW lr=1e-4，bs=4，70 epochs；本机 PoC 参数 12.16 M。",
-        limit: "采用 CodeTalker 非因果 Transformer，无法逐帧因果流式编解码（作者留作未来工作）；论文未披露 λ_q, λ_vel。"
+        spec: "每帧独立量化 N=8 个面部离散索引，码本大小 K=256、维度 C=128；使用 70 小时 VHAP 网格数据训练（AdamW，学习率 1e-4，批大小 4，70 轮）；本机概念验证参数量 12.16 M。",
+        limit: "沿用 CodeTalker 的非因果 Transformer 结构，暂无法逐帧因果流式编解码（作者留作未来工作）；论文未披露损失权重 λ_q 与 λ_vel。"
       },
       "stream-delay": {
-        tag: "TIMING ALIGNMENT · 12.5 HZ",
-        title: "双工多模态 Token 流与 1 步延迟",
-        pain: "面部口型与表情需要词句与语音先验，若与文本同步生成易产生口型错位。",
-        formula: "输入: Text(1) + Audio(2M=16) + Face(2N=16) → 输出: Text(1) + Audio(M=8) + Face(N=8)",
-        spec: "所有流严格对齐 12.5 Hz（80 ms/步）；Audio 与 Face 相对 Text 延迟 1 步，复用 Moshi Inner Monologue 机制。",
-        limit: "论文未明确说明 2N=16 路视觉输入在 RQ-Transformer 嵌入层的具体加和/投影实现细节。"
+        tag: "时序对齐 · 12.5 Hz 双工流",
+        title: "双工多模态输入流与 1 步延迟（Dual-Stream Delay）",
+        pain: "面部口型与表情高度依赖即将说出的词句和语音声学先验，若与文本完全同步盲生成极易造成口型错位。",
+        formula: "输入: 文本(1) + 双方音频(2M=16) + 双方视觉(2N=16) → 输出: 系统文本(1) + 系统音频(M=8) + 系统视觉(N=8)",
+        spec: "三类流严格对齐 12.5 Hz（80 ms/步）；音频流与面部流均相对文本流延迟 1 步，复用 Moshi 的内心独白（Inner Monologue）机制。",
+        limit: "论文未明确披露 2N=16 路双方视觉输入流在 RQ-Transformer 输入嵌入层的具体加和或投影融合细节。"
       },
       "rq-transformer": {
-        tag: "BACKBONE · MOSHI 7B",
-        title: "RQ-Transformer（Temporal 7B + Depth）",
-        pain: "维持全双工低延迟对话的语义规划、插话判断与高保真语音生成能力。",
-        formula: "(h_{i+1}, t_{i+1}, a_i^{1:M}) = T_RQ(t_{≤i}, a_{<i}^{1:M}, f_{<i}^{1:N})  [Eq. 1]",
-        spec: "初始化自 kyutai/moshiko-pytorch-bf16；Step 1 冻结；Step 2 全参微调 lr=2e-6 (Temporal) / 4e-6 (Depth)，1,200 步，bs=16。",
-        limit: "在 180h Seamless Interaction 上全参微调导致 UTMOS 从 3.08 暴跌至 1.75，存在明显声学灾难性遗忘。"
+        tag: "语音对话主干 · Moshi 7B（阶段一冻结 / 阶段二微调）",
+        title: "残差量化主干网络（RQ-Transformer）",
+        pain: "在引入视觉模态的同时，尽量维持全双工低延迟语音对话的语义规划、插话响应与高保真声学生成能力。",
+        formula: "(h_{i+1}, t_{i+1}, a_i^{1:M}) = T_RQ(t_{≤i}, a_{<i}^{1:M}, f_{<i}^{1:N})  [公式 1]",
+        spec: "由 7B 时序主干（Temporal）与深度预测器（Depth）组成，初始化自 kyutai/moshiko-pytorch-bf16；第一步冻结，第二步全参微调（学习率 2e-6 / 4e-6，1,200 步，批大小 16）。",
+        limit: "在 180 小时 Seamless Interaction 语料上全参微调导致声学自然度 UTMOS 从 3.08 骤降至 1.75，存在明显的声学灾难性遗忘。"
       },
       "cond-fusion": {
-        tag: "CROSS-MODAL CONDITIONING · EQ. 2",
-        title: "多模态条件融合与查询构建",
-        pain: "将 RQ-Transformer 的语义隐状态、待说文本与当前语音 token 融合为视觉生成条件。",
+        tag: "跨模态条件融合 · 公式 (2)",
+        title: "多模态条件融合与查询构建（Conditioning Fusion）",
+        pain: "需要将主干网络输出的语义隐状态、待说文本 token 与当前系统语音 token 统一汇聚为面部生成的条件向量。",
         formula: "e^{All}_{i+1} = h_{i+1} + e^0_{i+1} + Σ_{m=1}^M e^m_i ;  q^n = Proj(e^{All}_{i+1}) + pe^n (+ e^{f,n}_{i-1})",
-        spec: "训练与推理时叠加 t-1 面部 token 嵌入实现跨帧自回归；消融显示去掉 t-1 会使 TF LSE-D 从 8.76 恶化至 11.3。",
-        limit: "PoC 实测发现：若按 Eq.(2) 在 4096 维独立建文本+音频嵌入表，仅嵌入表就占 196.6 M 参数（91.4%）。"
+        spec: "训练与推理时叠加前一时刻（t−1）面部 token 嵌入以实现跨帧自回归；消融实验表明去掉 t−1 输入会使教师强制 LSE-D 从 8.76 恶化至 11.3。",
+        limit: "本机概念验证发现：若严格按公式 (2) 在 4,096 维独立建立 32k 文本与 8×2048 音频嵌入表，仅嵌入表即占 196.6 M 参数（占模块总参数 91.4%）。"
       },
       "face-transformer": {
-        tag: "NEW MODULE · NON-CAUSAL PARALLEL",
-        title: "非因果 Face Transformer",
-        pain: "若像 Depth Transformer 那样自回归串行生成 N=8 个视觉 token 会增加延迟，且独立量化后的 N 个 token 无层级顺序。",
-        formula: "f_i^{1:N} = T_Face({q^n}_{n=1}^N)  [Eq. 3] ;  L = L_text + L_audio + λ L_face (λ=1)",
-        spec: "帧内非因果自注意力 + N=8 独立分类头并行输出；Step 1 lr=5e-4 (500步, bs=32)；本机 M4 MPS PoC 单帧均值 15.15 ms。",
-        limit: "论文未披露层数、头数与隐藏维度；Free-run 自对话下 LSE-D 退化至 11.0（存在跨帧曝光偏差）。"
+        tag: "新增可训练模块 · 帧内非因果并行",
+        title: "非因果面部生成器（Face Transformer）",
+        pain: "若效仿音频深度预测器串行自回归生成 N=8 个视觉 token 会增加推理延迟，且独立量化的 N 个面部 token 本身无层级先后顺序。",
+        formula: "f_i^{1:N} = T_Face({q^n}_{n=1}^N)  [公式 3] ;  L = L_text + L_audio + λ L_face (λ=1)",
+        spec: "帧内采用非因果自注意力并配 N=8 个独立线性分类头并行输出；第一步单独预训练（学习率 5e-4，500 步，批大小 32）；本机 M4 MPS 概念验证单帧均值耗时 15.15 ms。",
+        limit: "论文未披露该模块的层数、注意力头数与隐藏维度；自由自对话（Free-run）下 LSE-D 退化至 11.0，存在跨帧曝光偏差。"
       }
     };
 

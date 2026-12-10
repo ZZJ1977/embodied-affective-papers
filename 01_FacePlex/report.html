@@ -682,22 +682,22 @@
       <!-- Linked Inspector -->
       <div class="panel inspector" id="archInspector">
         <div>
-          <div class="insp-kicker" id="inspKicker">MODULE 02 · FROZEN BACKBONE</div>
-          <div class="insp-title" id="inspTitle">Batched Run-Ahead 预测 ℬ_ψ</div>
+          <div class="insp-kicker" id="inspKicker">模块 02 · 冻结语音骨干</div>
+          <div class="insp-title" id="inspTitle">批量前瞻预测（Batched Run-Ahead ℬ_ψ）</div>
           <div class="insp-block">
             <div class="insp-block-lbl">解决的痛点</div>
             <div id="inspPain">因果流式下需要未来 +160–240 ms 语音隐状态做前瞻构音，但串行自回放 4 步耗时 89.39 ms 超出 80 ms 预算。</div>
           </div>
           <div class="insp-block">
             <div class="insp-block-lbl">核心公式与机制</div>
-            <div class="insp-formula mono" id="inspFormula">(Ŵ_T, û_{T+k+1}, a_{T+k+1}) = ℬ_ψ(T'_T), k=3<br/>替换队首 û_T→u_T，固定 a_{T..T+k}，单次因果前向刷新 4 步隐状态，环形 KV Cache 快照保护历史。</div>
+            <div class="insp-formula mono" id="inspFormula">(Ŵ_T, û_{T+k+1}, a_{T+k+1}) = ℬ_ψ(T'_T), k=3<br/>替换队首 û_T→u_T，固定 a_{T..T+k}，单次因果前向刷新 4 步隐状态，环形 KV 缓存快照保护历史。</div>
           </div>
           <div class="insp-block">
-            <div class="insp-block-lbl">论文指标 &amp; RTX 4090 PoC 实测</div>
-            <div id="inspMetric">论文 H200: 89.39 ms (串行) → <b>25.27 ms</b> (批量)；RTX 4090 PoC 实测等价误差 <span class="mono">1.19e-6</span>，环形快照恢复误差 <span class="mono">0.0</span>。</div>
+            <div class="insp-block-lbl">论文指标与 RTX 4090 概念验证实测</div>
+            <div id="inspMetric">论文 H200：89.39 ms（串行）→ <b>25.27 ms</b>（批量）；RTX 4090 非官方实测等价误差 <span class="mono">1.19e-6</span>，环形快照恢复误差 <span class="mono">0.0</span>。</div>
           </div>
         </div>
-        <div style="font-size:11.5px;color:var(--muted);">提示：点击左侧 SVG 中任意编号模块可切换详情。</div>
+        <div style="font-size:11.5px;color:var(--muted);">提示：点击或悬停左侧架构图中任意编号模块可切换详情。</div>
       </div>
     </section>
 
@@ -979,46 +979,46 @@ Environment: Linux-5.15.0-161-generic-x86_64 | Python 3.10.22 | PyTorch 2.8.0+cu
     // 2. Interactive Architecture Inspector
     const nodeInfo = {
       mimi: {
-        kicker: 'MODULE 01 · FROZEN AUDIO CODEC',
-        title: 'Mimi 神经音频编解码器',
-        pain: '全双工流式需要按固定 80 ms 帧长（12.5 Hz）实时编码用户输入音频并解码数字人输出音频，避免整句缓冲。',
-        formula: 'u_T = MimiEnc(audio_user[T]),  audio_avatar[T+1] = MimiDec(a_{T+1})<br/>语义码本 (Codebook 0) + 声学码本 (Codebooks 1–7)',
-        metric: '论文 Table 7: H200 编码 <b>3.20 ms</b> / 解码 <b>2.32 ms</b>；RTX 4090 编码 <b>3.71 ms</b> / 解码 <b>2.31 ms</b>。'
+        kicker: '模块 01 · 冻结音频编解码器',
+        title: '神经音频编解码器（Mimi Codec）',
+        pain: '全双工流式需要按固定 80 ms 帧长（12.5 Hz）实时编码用户输入音频并解码数字人输出音频，避免整句缓冲带来的高延迟。',
+        formula: 'u_T = MimiEnc(audio_user[T]),  audio_avatar[T+1] = MimiDec(a_{T+1})<br/>语义码本（第 0 码本）+ 声学码本（第 1–7 码本）',
+        metric: '论文表 7：H200 编码 <b>3.20 ms</b> / 解码 <b>2.32 ms</b>；RTX 4090 编码 <b>3.71 ms</b> / 解码 <b>2.31 ms</b>。'
       },
       runahead: {
-        kicker: 'MODULE 02 · FROZEN SPEECH BACKBONE',
-        title: 'Batched Run-Ahead 预测 ℬ_ψ',
+        kicker: '模块 02 · 冻结语音骨干',
+        title: '批量前瞻预测（Batched Run-Ahead ℬ_ψ）',
         pain: '因果流式下需要未来 +160–240 ms 语音隐状态做前瞻构音，但串行自回放 4 步耗时 89.39 ms 超出 80 ms 预算。',
-        formula: '(Ŵ_T, û_{T+k+1}, a_{T+k+1}) = ℬ_ψ(T\'_T),  k=3<br/>替换队首 û_T→u_T，固定 a_{T..T+k}，单次因果前向刷新 4 步隐状态，环形 KV Cache 快照保护历史。',
-        metric: '论文 H200: 89.39 ms (串行) → <b>25.27 ms</b> (批量)；RTX 4090 PoC 实测等价误差 <span class="mono">1.19e-6</span>，环形快照恢复误差 <span class="mono">0.0</span>。'
+        formula: '(Ŵ_T, û_{T+k+1}, a_{T+k+1}) = ℬ_ψ(T\'_T),  k=3<br/>替换队首 û_T→u_T，固定 a_{T..T+k}，单次因果前向刷新 4 步隐状态，环形 KV 缓存快照保护历史。',
+        metric: '论文 H200：89.39 ms（串行）→ <b>25.27 ms</b>（批量）；RTX 4090 非官方实测等价误差 <span class="mono">1.19e-6</span>，环形快照恢复误差 <span class="mono">0.0</span>。'
       },
       rfm: {
-        kicker: 'MODULE 03 · TRAINABLE MOTION GENERATOR (36.93M)',
-        title: '非对称条件化与 Rolling Flow Matching',
-        pain: '嘴型表情强依赖 +160 ms 近未来语音，而头部/视线需要跨步平滑；统一去噪日程会造成口型滞后或抖动。',
-        formula: 'z_f^g ← z_f^g + Δ_g [v_θ,f(z; u, Ŵ_T, C)]^g<br/>he (7D): (2,2,2,2), Δ=1/8 · ej (101D): (0,0,0,4), Δ=1/4<br/>8层 d=512 8头，共享 Π_motion: R^108→R^512',
-        metric: '论文 Table 7 RTX 4090: <b>6.10 ms</b>；RTX 4090 PoC 实测 Eager 23.324 ms → CUDA Graph <b>7.249 ms</b> (3.22×)。'
+        kicker: '模块 03 · 可训练动作生成器（36.93M）',
+        title: '非对称滚动流匹配生成器（Asymmetric RFM）',
+        pain: '嘴型表情强依赖 +160 ms 近未来语音，而头部/视线需要跨步平滑；统一去噪日程会造成口型滞后或头部抖动。',
+        formula: 'z_f^g ← z_f^g + Δ_g [v_θ,f(z; u, Ŵ_T, C)]^g<br/>头部–眼球 (7D)：(2,2,2,2), Δ=1/8 · 表情–下颌 (101D)：(0,0,0,4), Δ=1/4<br/>8 层 d=512 8 头，共享线性投影 Π_motion: R^108→R^512',
+        metric: '论文表 7 RTX 4090：<b>6.10 ms</b>；RTX 4090 非官方实测常规模式 23.324 ms → CUDA Graph <b>7.249 ms</b>（3.22× 加速）。'
       },
       router: {
-        kicker: 'MODULE 04 · TRAINABLE SEMANTIC ROUTER',
-        title: 'Semantic Behavior Router g_φ & 风格路由',
+        kicker: '模块 04 · 可训练语义路由器',
+        title: '语义行为路由器与风格路由（Semantic Router g_φ）',
         pain: '仅靠说/听标签无法触发语义贴合的点头/摇头/歪头，且每 80 ms 独立分类易导致动作抖动和反复起势。',
-        formula: 'c_T^sem = (1/25) Σ W_h h_{T+1-i}  (2s 因果池化)<br/>P̃_T^style = α_T P_T^style + (1-α_T) P_T^prev  (4步 Crossfade)<br/>X_f ← X_f + E_beh(b_f) + E_state(s_f) + E_phase(τ_f)',
-        metric: '论文 Table 3 已知区间 3 分类 <b>80.26%</b> (规则 54.28%)；RTX 4090 PoC 实测耗时 <b>0.149 ms</b>，状态机全通过。'
+        formula: 'c_T^sem = (1/25) Σ W_h h_{T+1-i}（近 2 s 因果池化）<br/>P̃_T^style = α_T P_T^style + (1-α_T) P_T^prev（4 步线性过渡）<br/>X_f ← X_f + E_beh(b_f) + E_state(s_f) + E_phase(τ_f)',
+        metric: '论文表 3 已知区间 3 分类准确率 <b>80.26%</b>（手工规则 54.28%）；RTX 4090 非官方实测耗时 <b>0.149 ms</b>，状态机校验全通过。'
       },
       semreact: {
-        kicker: 'MODULE 05 · SUPERVISION DATASET (TBD)',
-        title: 'SemReact 对话–反应–动作对齐语料',
-        pain: '缺乏同时包含对话语义、明确非语言反应标签与连续 108-D FLAME 动作的训练数据。',
-        formula: 'Qwen2.5-14B 生成 + temperature=0 盲审过滤 → Kokoro-82M 双轨合成 → UniLS 基础动作 + 解析手势基元<br/>L = L_FM + 0.5 · L_route',
-        metric: '18,075 条合成对话 (训练 17,388 / 验证 299 / 测试 388) + CCDb-HG 真实动作库；<b>注：合成语料无重叠语音</b>，且使 L-FID 从 0.759 升至 1.407。'
+        kicker: '模块 05 · 离线数据监督（暂未开源）',
+        title: '语义反应对齐数据集（SemReact）',
+        pain: '现有数据缺乏同时包含对话语义、明确非语言反应标签与连续 108 维 FLAME 动作的对齐监督信号。',
+        formula: 'Qwen2.5-14B 生成 + 温度 0 盲审过滤 → Kokoro-82M 双轨合成 → UniLS 基础动作 + 解析手势基元<br/>联合损失 L = L_FM + 0.5 · L_route',
+        metric: '18,075 条合成对话（训练 17,388 / 验证 299 / 测试 388）+ CCDb-HG 真实动作库；<b>注：合成语料无重叠语音</b>，且使 L-FID 从 0.759 升至 1.407。'
       },
       renderer: {
-        kicker: 'MODULE 06 · STREAMING 3DGS RENDERING',
-        title: '流式优化版 FlexAvatar 3DGS 渲染器',
-        pain: '原始 FlexAvatar 串行渲染每步 2 帧需 13.23 ms（占 80 ms 预算 16.5%），其中注意力预处理启动 31 个小核。',
-        formula: 'QKPack 融合单 Triton Kernel + 160 线性权重 FP16 预转换 + 帧不变 StyleGAN 调制核预折叠 + 双帧批处理 + CUDA Graph',
-        metric: '论文 Table 5: 6.615 → <b>2.026 ms/frame (3.27×)</b>, PSNR 68.16 dB；RTX 4090 PoC 实测 Triton QKPack <b>6.05×</b>，三项逐比特误差 <b>0.0</b>。'
+        kicker: '模块 06 · 流式 3DGS 渲染优化',
+        title: '流式优化三维高斯渲染器（FlexAvatar 3DGS）',
+        pain: '原始 FlexAvatar 串行渲染每步 2 帧需 13.23 ms（占 80 ms 预算 16.5%），其中注意力预处理启动 31 个小核开销显著。',
+        formula: 'QKPack 融合单 Triton 算子 + 160 线性权重 FP16 预转换 + 帧不变 StyleGAN 调制核预折叠 + 双帧批处理 + CUDA Graph',
+        metric: '论文表 5：6.615 → <b>2.026 ms/帧（3.27× 加速）</b>，PSNR 68.16 dB；RTX 4090 非官方实测 Triton QKPack <b>6.05×</b>，三项逐比特误差 <b>0.0</b>。'
       }
     };
 

@@ -778,10 +778,10 @@
       <!-- Dynamic Module Inspector -->
       <div class="inspector" id="inspector">
         <div>
-          <div class="insp-title" id="insp-title">Qwen3-8B 语义推理器 (θ_L) <span class="pill pill-primary">Stage III lr=2e-6</span></div>
+          <div class="insp-title" id="insp-title">大语言语义推理器（Qwen3-8B，θ_L） <span class="pill pill-primary">阶段一二冻结 · 阶段三微调 2e-6</span></div>
           <div class="insp-row" id="insp-pain"><strong>解决痛点：</strong>让大模型专注高层语义理解与指令跟随，避免直接从稀疏语义隐状态回归 30 fps 稠密面部运动。</div>
           <div class="insp-row" id="insp-code"><strong>源码定位：</strong><code>ex_omni/model/language_model/llava_her_qwen.py</code> (L50–273) &amp; <code>generation.py</code></div>
-          <div class="insp-row" id="insp-stat"><strong>关键指标：</strong>文本 QA 较原始 Qwen3-8B 仅降 <code>0.12</code>（4.82→4.70），但占整体 RTF <code>2.158</code> 的主要耗时。</div>
+          <div class="insp-row" id="insp-stat"><strong>实测/论文指标：</strong>文本问答得分较原始 Qwen3-8B 仅降 <code>0.12</code>（4.82→4.70），但占整链路 RTF <code>2.158</code> 的主要耗时。</div>
         </div>
         <div>
           <div style="font-size:12px;font-weight:600;color:var(--muted)">核心公式 / 源码实现机制</div>
@@ -1117,84 +1117,84 @@ Python: 3.10.20 | PyTorch: 2.7.0 | CUDA: False | MPS: True
   // 2. Interactive Architecture Inspector
   const NODE_DATA = {
     input: {
-      title: '多模态指令输入 (语音 a / 文本 x)',
-      badge: 'Input Layer',
+      title: '多模态指令输入（语音 a / 文本 x）',
+      badge: '输入预处理层 · 语音与文本统一对齐',
       pain: '统一处理纯文本、纯语音或语音+文本混合指令，避免为不同输入模态维护独立管线。',
       code: 'app.py (L227–304) & ex_omni/model/llava_her_arch.py (L69–199)',
-      stat: '语音重采样至 16 kHz 提取 128 维 Mel 谱；文本中以 <speech> (SPEECH_TOKEN_INDEX = -300) 占位。',
+      stat: '语音重采样至 16 kHz 提取 128 维梅尔频谱（Mel）；文本中以 <speech>（索引 -300）占位。',
       formula: 'X = X_l (仅文本) | X_s (仅语音) | [X_l; X_s] (语音+文本)\n# prepare_inputs_labels_for_multimodal 自动替换 -300 占位符'
     },
     encoder: {
-      title: 'Whisper-Large-V3 语音编码器 (θ_E)',
-      badge: 'Frozen (S1/S2/S3)',
+      title: '语音编码器（Whisper-Large-V3，θ_E）',
+      badge: '全程冻结 · 声学特征编码器',
       pain: '提供鲁棒的开放域声学与语音语义特征，全程冻结防止灾难性遗忘与显存暴涨。',
       code: 'ex_omni/model/speech_encoder/speech_encoder.py (L32–122)',
-      stat: '隐层维度 d_model=1280，卷积步长 input_stride=2；权重已打包进主模型 safetensors。',
+      stat: '隐层维度 d_model=1280，卷积步长 2；预训练权重已直接打包进主模型 safetensors 分片。',
       formula: 'E_out = WhisperEncoder(Mel_128) ∈ R^{T_e × 1280}\nT_e = (T_mel + 1) // 2'
     },
     projector: {
-      title: 'EncoderProjectorConcat 语音投影器 (θ_P)',
-      badge: 'Stage I (1e-3) · Stage III (2e-5)',
-      pain: '压缩语音帧率以匹配 LLM 上下文长度，并将 1280 维声学特征对齐至 Qwen3-8B 的 4096 维词嵌入空间。',
+      title: '语音特征投影器（EncoderProjectorConcat，θ_P）',
+      badge: '可训练投影层 · 阶段一 1e-3 / 阶段三 2e-5',
+      pain: '压缩语音帧率以匹配大模型上下文长度，并将 1280 维声学特征对齐至 Qwen3-8B 的 4096 维词嵌入空间。',
       code: 'ex_omni/model/speech_projector/speech_projector.py (L8–30)',
-      stat: '本机 M4 实测：(1, 50, 1280) → (1, 10, 4096)，CPU 与 MPS 均 PASS。',
-      formula: 'X_s = Linear_2(ReLU(Linear_1(Concat_k(E_out))))\n# k=5 下采样：1280×5 → 2048 → 4096'
+      stat: '本机 M4 实测：(1, 50, 1280) → (1, 10, 4096)，CPU 与 MPS 后端前向均验证通过。',
+      formula: 'X_s = Linear_2(ReLU(Linear_1(Concat_k(E_out))))\n# k=5 帧拼接下采样：1280×5 → 2048 → 4096'
     },
     llm: {
-      title: 'Qwen3-8B 语义推理器 (θ_L)',
-      badge: 'Stage I/II 冻结 · Stage III (2e-6)',
+      title: '大语言语义推理器（Qwen3-8B，θ_L）',
+      badge: '阶段一二冻结 · 阶段三微调 2e-6',
       pain: '让大模型专注高层语义理解与指令跟随，避免直接从稀疏语义隐状态回归 30 fps 稠密面部运动。',
       code: 'ex_omni/model/language_model/llava_her_qwen.py (L50–273) & generation.py',
-      stat: '文本 QA 较原始 Qwen3-8B 仅降 0.12（4.82→4.70），但占整体 RTF 2.158 的主要耗时。',
-      formula: 'H = [h_1, ..., h_{T_lr}] ∈ R^{T_lr × 4096}\np(t_{i+1} | t_{1:i}, X) = Softmax(W_o h_i)\n# 推理时提取每步末层隐状态送入 SpeechGenerator'
+      stat: '文本问答得分较原始 Qwen3-8B 仅降 0.12（4.82→4.70），但占整链路 RTF 2.158 的主要耗时。',
+      formula: 'H = [h_1, ..., h_{T_lr}] ∈ R^{T_lr × 4096}\np(t_{i+1} | t_{1:i}, X) = Softmax(W_o h_i)\n# 推理时提取每步末层隐状态送入语音单元生成器'
     },
     tqgf: {
-      title: 'TQGF-1：文本-语音门控融合接口',
-      badge: '2-Layer Gated Cross-Attn',
+      title: '文本-语音门控融合接口（TQGF-1）',
+      badge: '可训练融合接口 · 2 层门控交叉注意力',
       pain: '将 Qwen3-8B 的高层语义受控注入语音生成器，相比直接特征拼接可避免 Sync-C 暴跌 -1.342。',
       code: 'ex_omni/model/speech_generator/speech_generator.py (L66–147, L381–391)',
-      stat: 'dim=1024, depth=2, heads=16, dim_head=256；源码为无偏置 head-specific elementwise 门控 + Pre-LN FFN。',
+      stat: '维度 1024、2 层、16 头、单头 256 维；源码采用无偏置分头逐元素门控 + 前置归一化前馈网络。',
       formula: 'C_4x = Rearrange(MLP(H), "b n (d 4) -> b (4n) d")\nFuse(Q, C) = Q + σ(LN(Q) W_g) ⊙ CrossAttn(LN(Q), LN(C))'
     },
     speechgen: {
-      title: '带面部协同监督的语音单元生成器 (θ_U)',
-      badge: 'Qwen3-0.6B · S2(1e-4)/S3(2e-5)',
-      pain: '生成 12.5 Hz 离散语音单元作为显式时间脚手架，同时接收下游 Blendshape 解码器反传梯度以隐式编码口型/面部线索。',
+      title: '面部协同监督语音单元生成器（Qwen3-0.6B，θ_U）',
+      badge: '可训练自回归生成器 · 阶段二 1e-4 / 阶段三 2e-5',
+      pain: '生成 12.5 Hz 离散语音单元作为显式时间脚手架，同时接收下游面部解码器反传梯度以隐式编码口型与表情线索。',
       code: 'ex_omni/model/speech_generator/speech_generator.py (L335–686)',
-      stat: '词表 16384+3，RAS 采样 (top_p=0.8, top_k=25)，硬上限 max_speech_tokens=750；Avg Speech TTFT 0.029s。',
+      stat: '词表 16384+3，重复感知采样（top_p=0.8, top_k=25），硬上限 750 单元；平均语音首包延迟 0.029s。',
       formula: 'p(u_{1:T_u} | H̃) = Π p(u_j | u_{<j}, H̃)\n# 同时缓存每步末层隐状态 S ∈ R^{T_u × 1024} 供给下游面部解码'
     },
     vocoder: {
-      title: 'GLM-4-Voice 波形解码器 (AudioDecoder)',
-      badge: 'Frozen (不参与训练)',
-      pain: '将 12.5 Hz 离散语音单元高保真合成为 22.05 kHz 连续波形，与 3D 面部动画并行解码。',
+      title: '语音波形解码器（GLM-4-Voice AudioDecoder）',
+      badge: '全程冻结 · 流匹配与声码器',
+      pain: '将 12.5 Hz 离散语音单元高保真合成为 22.05 kHz 连续语音波形，与 3D 面部动画并行解码。',
       code: 'ex_omni/flow_inference.py (L62–136) & cosyvoice/vocab_16K.yaml',
-      stat: '本机 M4 实测 vocab_16K.yaml 实例化 PASS；AlpacaEval UTMOS 4.523，CommonEval S-T WER 3.54。',
-      formula: 'u (12.5Hz) → BlockConformer → InterpolateRegulator\n→ ConditionalCFM (10-step Euler) → HiFT-GAN → 22.05kHz WAV'
+      stat: '本机 M4 实测 vocab_16K.yaml 配置实例化通过；AlpacaEval UTMOS 4.523，CommonEval 声文 WER 3.54。',
+      formula: 'u (12.5Hz) → BlockConformer → InterpolateRegulator\n→ 条件流匹配 (10 步欧拉求解) → HiFT-GAN → 22.05 kHz WAV'
     },
     tqgf2: {
-      title: '帧率对齐插值 + TQGF-2（面部接口）',
-      badge: '12.5 Hz → 30 fps',
-      pain: '弥合 12.5 Hz 语音单元与 30 fps 视频帧率差异：以插值后的语音单元为 Query 锁死口型时间轴，门控注入语音生成器隐状态 S。',
+      title: '帧率插值与面部融合接口（TQGF-2）',
+      badge: '帧率对齐接口 · 12.5 Hz 插值至 30 fps',
+      pain: '弥合 12.5 Hz 语音单元与 30 fps 视频帧率差异：以线性插值后的语音单元为查询（Query）锁死口型时间轴，门控注入语音生成器隐状态 S。',
       code: 'ex_omni/model/blendshape_generator/blendshape_generator.py (L320–350)',
-      stat: 'dim=512, depth=2, heads=8, dim_head=64；25 units → floor(25/12.5×30) = 60 frames。',
+      stat: '维度 512、2 层、8 头、单头 64 维；25 个语音单元精确映射为 floor(25/12.5×30) = 60 帧。',
       formula: 'T_y = floor(N_u / 12.5 × 30)\nQ_y = LinearInterp(Emb(u), size=T_y) ∈ R^{T_y × 512}\nH_f = TQGF_2(Q=Q_y, K/V=Proj(S))'
     },
     bsdec: {
-      title: '非自回归 Blendshape 解码器 (θ_F)',
-      badge: 'S2(1e-4) · S3(2e-5)',
-      pain: '一次前向并行预测整段 ARKit-52 系数，将面部延迟从级联 0.105–0.117s 压低至 0.012s。',
+      title: '非自回归面部混合形状解码器（Blendshape Decoder，θ_F）',
+      badge: '可训练并行解码器 · 阶段二 1e-4 / 阶段三 2e-5',
+      pain: '一次前向并行预测整段 ARKit-52 系数，将面部分支延迟从外部级联的 0.105–0.117s 压低至 0.012s。',
       code: 'ex_omni/model/blendshape_generator/blendshape_generator.py (L12–121, L205–402)',
-      stat: '本机 M4 CPU 与 MPS (开启 FALLBACK) 实测 (1,25) → (1,60,52) PASS；源码 L_vel=0 仅用帧级 MSE。',
+      stat: '本机 M4 CPU 及开启 CPU 回退的 MPS 实测 (1, 25) → (1, 60, 52) 均通过；源码中速度平滑项置零仅用帧级 MSE。',
       formula: 'H_pos = PeriodicRoPE(H_f, period=30)\nŷ_{1:T_y} = MLP_head(CausalTransformerEncoder(H_pos)) ∈ R^{T_y × 52}\nL_bs = mean_i mean_t ||ŷ_t - y_t||_2^2'
     },
     render: {
-      title: 'PyTorch3D 头像渲染与音画封装',
-      badge: 'EmoTalk.npz · 512×512 30fps',
-      pain: '将 52 维 ARKit Blendshape 系数驱动 3D 网格形变并渲染为带语音的 MP4 视频。',
+      title: '3D 头像网格渲染器（PyTorch3D + EmoTalk.npz）',
+      badge: '3D 渲染与音画封装 · 512×512 30 fps',
+      pain: '将预测的 52 维 ARKit 混合形状系数驱动 3D 人脸网格形变，并与合成语音封装为 MP4 演示视频。',
       code: 'ex_omni/render_utils.py (L140–360) & app.py (L246–263)',
-      stat: '6,191 顶点 / 12,346 面；注意 app.py L255 硬编码 bs_weights[:, 26] = 0.0 (mouthClose) 避免闭合伪影。',
-      formula: 'V_t = meanshape + Σ_{k=1}^{52} w_{t,k} · ΔB_k\n# 正交相机 + HardPhongShader → ffmpeg libx264 + AAC 封装'
+      stat: '网格含 6,191 顶点 / 12,346 三角面；源码 app.py 第 255 行硬编码将 mouthClose（索引 26）置零以规避嘴唇过闭伪影。',
+      formula: 'V_t = meanshape + Σ_{k=1}^{52} w_{t,k} · ΔB_k\n# 正交相机 + HardPhong 着色器 → ffmpeg libx264 + AAC 封装'
     }
   };
 
