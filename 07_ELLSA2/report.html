@@ -1166,5 +1166,205 @@ CUDA_VISIBLE_DEVICES=6 WORK_ROOT=/mnt/nas2/hts/abc/07_ELLSA2 CACHE_ROOT=/tmp/ell
   });
 })();
 </script>
+
+<!-- FEISHU_IFRAME_ARCH_WIDGET_START -->
+<script>
+(function(){
+  const IS_EMBED = (window.self !== window.top) || location.search.includes('embed=arch');
+  if (!IS_EMBED) return;
+  const CFG = {"title": "ELLSA 2：0.8 s 分块全双工语音 + 4+2 表情 + 零延迟语义手势架构", "badge": "0.8 s 块 / 30 Hz · RTX 4090 全量 138 条实测 RTF 0.217 (4.6× 实时)", "nodes": [{"id": "n1", "x": 18, "y": 52, "w": 126, "h": 74, "kind": "frozen", "step": 1, "name": "1. SALMONN-omni (10.78B)", "sub": "Thinker-Talker 全双工\n+ 冻结 SPEAR 声学路径", "pain": "全双工说/听切换频繁，静默期噪声易引发乱动", "formula": "渐进残差融合 γ_L*=0.1, γ_S*=0.25；<silence> 切 Null", "metric": "TriviaQA/LlamaQ S2S 63.6% / 78.0%（10.78B 暂未开源）", "train": "仅 776M 参数可训练，渐进残差保护原语音主干", "infer": "按 0.8 s 分块交错输出双工隐状态与提前文本流"}, {"id": "n2", "x": 168, "y": 52, "w": 152, "h": 74, "kind": "train", "step": 2, "name": "2. 0.8s 18路并行生成器", "sub": "Qwen2.5-0.5B (696M)\n严格因果 right_context=0", "pain": "语音+表情+手势三模态联合生成难以兼顾实时性", "formula": "每 0.8 s 块 (24帧@30Hz) 并行预测 18 路 RVQ 码本", "metric": "4090 全量 138 条实测 RTF=0.217，峰值显存 6.0 GB", "train": "已开源 Standalone 权重（2.51 GB），81 高表现力说话人筛选", "infer": "4.6× 实时速度输出 12 路身体/手部 + 6 路面部码本"}, {"id": "n3", "x": 168, "y": 164, "w": 152, "h": 74, "kind": "opt", "step": 3, "name": "3. 零延迟语义手势调用头", "sub": "LLM 16/20/24层 + τ=0.706\n3,227 语义模板库", "pain": "隐式回归难学比赞/指向等强语义手势，检索又增延迟", "formula": "利用 Thinker 文本前瞻提前触发，仅替换 12 路身体码", "metric": "Human Semantic 2.014 → 2.711 (+0.697)（模板暂未开源）", "train": "词表匹配 + LLM 中间层隐状态二分类调用头", "infer": "零额外延迟注入语义手势，完整保留当前 6 路对话口型"}, {"id": "n4", "x": 346, "y": 104, "w": 144, "h": 82, "kind": "train", "step": 4, "name": "4. 4+2 分解 FLAME + SMPL-H", "sub": "51 嘴部顶点 SVD 8D 正交基\n4级口型 + 2级表情 RVQ", "pain": "普通 FLAME RVQ 把口型与表情混在一起导致唇形模糊", "formula": "SVD 正交口型基 + 4 级嘴部码 + 2 级非嘴部表情码", "metric": "说话 LVE 降 0.675 mm；实测 A=0.7169 / JDD 1.028", "train": "独立训练 3 路因果 RVQ-VAE（553 MB 已开源）", "infer": "流式解码 30 Hz SMPL-H + 108D FLAME（正交误差 1.65e-6）"}], "edges": [{"from": "n1", "to": "n2", "label": "渐进残差融合", "step": 2}, {"from": "n1", "to": "n3", "label": "Thinker 文本前瞻", "step": 3}, {"from": "n3", "to": "n4", "label": "仅注 12 路身体码", "step": 3}, {"from": "n2", "to": "n4", "label": "18 路 RVQ 码本", "step": 4}], "steps": [{"t": "Step 1 · 渐进残差双工融合", "d": "SALMONN-omni 将听/说隐状态按 γ_L=0.1 / γ_S=0.25 渐进融合进冻结 SPEAR 特征，静默时切换 Null 防乱动。", "nodes": ["n1"]}, {"t": "Step 2 · 0.8 s 块 18 路并行预测", "d": "696M Qwen2.5-0.5B 生成器在 right_context=0 下并行输出 18 路 RVQ 码本，4090 全量 138 条实测 RTF=0.217。", "nodes": ["n2"]}, {"t": "Step 3 · 文本前瞻零延迟语义手势", "d": "借助 Thinker 提前吐出的文本隐状态调用 3,227 模板，只替换 12 路身体/手部码，完整保留 6 路对话口型。", "nodes": ["n3"]}, {"t": "Step 4 · SVD 4+2 口型解耦解码", "d": "用 51 嘴部顶点 SVD 8D 正交基与 4+2 分解 RVQ-VAE 解码 30 Hz 动作与高精度口型（LVE 降 0.675 mm，实测 A=0.7169）。", "nodes": ["n4"]}]};
+  const KIND_STYLE = {
+    frozen: {bg:'#f1f5f9', bd:'#64748b', tag:'冻结主干 (Frozen)', fg:'#334155'},
+    train:  {bg:'#eef2ff', bd:'#4f46e5', tag:'可训练模块 (Trainable)', fg:'#312e81'},
+    opt:    {bg:'#ecfdf5', bd:'#059669', tag:'推理加速 / 输出管线', fg:'#065f46'},
+  };
+
+  function mount(){
+    document.body.innerHTML = '';
+    document.body.style.cssText = 'margin:0;padding:12px 14px;background:#ffffff;color:#0f172a;font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Helvetica Neue",sans-serif;overflow-x:hidden;';
+    const wrap = document.createElement('div');
+    wrap.innerHTML = `
+      <style>
+        *{box-sizing:border-box}
+        .aw-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px;padding-bottom:8px;border-bottom:1px solid #e2e8f0}
+        .aw-title{font-size:15px;font-weight:700;color:#0f172a;margin:0}
+        .aw-badge{font-size:11px;color:#475569;font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
+        .aw-ctrl{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+        .aw-btn{border:1px solid #cbd5e1;background:#f8fafc;color:#1e293b;border-radius:6px;padding:4px 10px;font-size:12px;font-weight:600;cursor:pointer;transition:.15s}
+        .aw-btn:hover{border-color:#4f46e5;color:#4f46e5}
+        .aw-btn.active{background:#4f46e5;border-color:#4f46e5;color:#ffffff}
+        .aw-link{font-size:11px;color:#4f46e5;text-decoration:none;border:1px solid #c7d2fe;background:#eef2ff;padding:4px 8px;border-radius:6px;font-weight:600}
+        .aw-grid{display:grid;grid-template-columns:1.38fr 1fr;gap:12px;align-items:stretch}
+        @media(max-width:740px){.aw-grid{grid-template-columns:1fr}}
+        .aw-card{border:1px solid #e2e8f0;border-radius:10px;background:#fafbfc;padding:10px}
+        .aw-legend{display:flex;gap:12px;flex-wrap:wrap;font-size:11px;color:#475569;margin-bottom:6px}
+        .aw-dot{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:4px;vertical-align:middle}
+        .aw-svg{width:100%;height:auto;display:block}
+        .aw-node{cursor:pointer;transition:opacity .15s}
+        .aw-node rect{transition:stroke-width .15s,filter .15s}
+        .aw-node.active rect{stroke-width:2.6;filter:drop-shadow(0 3px 6px rgba(79,70,229,.22))}
+        .aw-node.dim{opacity:.42}
+        .aw-panel{border:1px solid #e2e8f0;border-radius:10px;background:#ffffff;padding:12px;display:flex;flex-direction:column;gap:8px}
+        .aw-kicker{font-size:11px;font-weight:700;letter-spacing:.04em;color:#4f46e5;text-transform:uppercase}
+        .aw-h3{font-size:15px;font-weight:700;margin:0;color:#0f172a}
+        .aw-box{background:#f8fafc;border:1px solid #e2e8f0;border-radius:7px;padding:7px 9px}
+        .aw-box b{display:block;font-size:11px;color:#64748b;margin-bottom:2px}
+        .aw-box p{margin:0;font-size:12px;line-height:1.48;color:#1e293b}
+        .aw-box code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11.5px;color:#312e81}
+        .aw-steps{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px;align-items:center}
+        .aw-step-pill{border:1px solid #cbd5e1;background:#ffffff;color:#334155;border-radius:999px;padding:3px 10px;font-size:11.5px;font-weight:600;cursor:pointer}
+        .aw-step-pill.active{background:#0f172a;color:#ffffff;border-color:#0f172a}
+        .aw-step-bar{margin-top:6px;padding:7px 10px;border-radius:7px;background:#eef2ff;border-left:3px solid #4f46e5;font-size:12px;color:#1e293b;line-height:1.45}
+      </style>
+      <div class="aw-top">
+        <div>
+          <h2 class="aw-title">${CFG.title}</h2>
+          <div class="aw-badge">${CFG.badge}</div>
+        </div>
+        <div class="aw-ctrl">
+          <button class="aw-btn active" id="btn-infer">推理阶段</button>
+          <button class="aw-btn" id="btn-train">训练阶段</button>
+          <button class="aw-btn" id="btn-play">▶ 逐步演示</button>
+          <a class="aw-link" href="${location.href.split('?')[0]}" target="_blank" rel="noopener">完整看板 ↗</a>
+        </div>
+      </div>
+      <div class="aw-grid">
+        <div class="aw-card">
+          <div class="aw-legend">
+            <span><i class="aw-dot" style="background:#64748b"></i>冻结主干</span>
+            <span><i class="aw-dot" style="background:#4f46e5"></i>可训练模块</span>
+            <span><i class="aw-dot" style="background:#059669"></i>推理加速 / 渲染输出</span>
+            <span style="margin-left:auto;color:#64748b">点击任意模块或下方步骤</span>
+          </div>
+          <svg class="aw-svg" id="aw-svg" viewBox="0 0 510 256"></svg>
+          <div class="aw-steps" id="aw-steps"></div>
+          <div class="aw-step-bar" id="aw-step-bar"></div>
+        </div>
+        <div class="aw-panel" id="aw-panel"></div>
+      </div>
+    `;
+    document.body.appendChild(wrap);
+
+    let mode = 'infer';
+    let selectedId = CFG.nodes[0].id;
+    let activeStepIdx = 0;
+    let timer = null;
+
+    const svg = document.getElementById('aw-svg');
+    const panel = document.getElementById('aw-panel');
+    const stepsEl = document.getElementById('aw-steps');
+    const stepBar = document.getElementById('aw-step-bar');
+
+    function centerOf(n){ return {x: n.x + n.w/2, y: n.y + n.h/2}; }
+
+    function renderSVG(){
+      const stepNodes = new Set(CFG.steps[activeStepIdx].nodes);
+      let defs = `<defs><marker id="arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="#64748b"/></marker><marker id="arrA" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="#4f46e5"/></marker></defs>`;
+      let edgesHtml = '';
+      for(const e of CFG.edges){
+        const a = CFG.nodes.find(n=>n.id===e.from);
+        const b = CFG.nodes.find(n=>n.id===e.to);
+        const ca = centerOf(a), cb = centerOf(b);
+        let x1=ca.x, y1=ca.y, x2=cb.x, y2=cb.y;
+        if (Math.abs(cb.x-ca.x) > Math.abs(cb.y-ca.y)) {
+          x1 = cb.x > ca.x ? a.x + a.w : a.x;
+          x2 = cb.x > ca.x ? b.x - 4 : b.x + b.w + 4;
+        } else {
+          y1 = cb.y > ca.y ? a.y + a.h : a.y;
+          y2 = cb.y > ca.y ? b.y - 4 : b.y + b.h + 4;
+        }
+        const hi = stepNodes.has(e.to) || e.from===selectedId || e.to===selectedId;
+        const mx=(x1+x2)/2, my=(y1+y2)/2;
+        edgesHtml += `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${hi?'#4f46e5':'#94a3b8'}" stroke-width="${hi?2:1.3}" marker-end="url(#${hi?'arrA':'arr'})"/>`;
+        edgesHtml += `<rect x="${mx-34}" y="${my-8}" width="68" height="14" rx="3" fill="#ffffff" fill-opacity="0.9"/>`;
+        edgesHtml += `<text x="${mx}" y="${my+2}" text-anchor="middle" font-size="8.5" font-weight="600" fill="${hi?'#4338ca':'#475569'}">${e.label}</text>`;
+      }
+      let nodesHtml = '';
+      for(const n of CFG.nodes){
+        const st = KIND_STYLE[n.kind];
+        const isSel = n.id === selectedId;
+        const isStep = stepNodes.has(n.id);
+        const cls = 'aw-node' + (isSel || isStep ? ' active' : '');
+        const lines = n.sub.split('\n');
+        const badgeTxt = mode==='train' ? (n.kind==='train'?'训练更新':'冻结/不训') : 'Step '+n.step;
+        nodesHtml += `<g class="${cls}" data-id="${n.id}">
+          <rect x="${n.x}" y="${n.y}" width="${n.w}" height="${n.h}" rx="8" fill="${st.bg}" stroke="${isSel?'#4f46e5':st.bd}" stroke-width="${isSel?2.5:1.5}"/>
+          <rect x="${n.x+n.w-44}" y="${n.y+5}" width="39" height="14" rx="4" fill="${st.bd}"/>
+          <text x="${n.x+n.w-24.5}" y="${n.y+14.5}" text-anchor="middle" font-size="8" font-weight="700" fill="#fff">${badgeTxt}</text>
+          <text x="${n.x+9}" y="${n.y+20}" font-size="10.2" font-weight="700" fill="#0f172a">${n.name}</text>
+          <text x="${n.x+9}" y="${n.y+38}" font-size="8.8" fill="#475569">${lines[0]||''}</text>
+          <text x="${n.x+9}" y="${n.y+52}" font-size="8.8" fill="#475569">${lines[1]||''}</text>
+        </g>`;
+      }
+      svg.innerHTML = defs + edgesHtml + nodesHtml;
+      svg.querySelectorAll('.aw-node').forEach(g=>{
+        g.addEventListener('click', ()=>{
+          selectedId = g.getAttribute('data-id');
+          const idx = CFG.steps.findIndex(s=>s.nodes.includes(selectedId));
+          if (idx>=0) activeStepIdx = idx;
+          renderAll();
+        });
+      });
+    }
+
+    function renderPanel(){
+      const n = CFG.nodes.find(x=>x.id===selectedId) || CFG.nodes[0];
+      const st = KIND_STYLE[n.kind];
+      panel.innerHTML = `
+        <div class="aw-kicker">${st.tag} · ${mode==='infer'?'推理视图':'训练视图'}</div>
+        <h3 class="aw-h3">${n.name}</h3>
+        <div class="aw-box"><b>解决的核心痛点</b><p>${n.pain}</p></div>
+        <div class="aw-box"><b>核心公式与数据流</b><p><code>${n.formula}</code></p></div>
+        <div class="aw-box"><b>${mode==='infer'?'推理阶段行为':'训练阶段行为'}</b><p>${mode==='infer'?n.infer:n.train}</p></div>
+        <div class="aw-box"><b>论文 / 实机实测指标</b><p><code>${n.metric}</code></p></div>
+      `;
+    }
+
+    function renderSteps(){
+      stepsEl.innerHTML = CFG.steps.map((s,i)=>`<button class="aw-step-pill ${i===activeStepIdx?'active':''}" data-i="${i}">Step ${i+1}</button>`).join('');
+      stepsEl.querySelectorAll('.aw-step-pill').forEach(b=>{
+        b.addEventListener('click', ()=>{
+          activeStepIdx = +b.getAttribute('data-i');
+          selectedId = CFG.steps[activeStepIdx].nodes[0];
+          renderAll();
+        });
+      });
+      const st = CFG.steps[activeStepIdx];
+      stepBar.innerHTML = `<strong>${st.t}</strong>：${st.d}`;
+    }
+
+    function renderAll(){ renderSVG(); renderPanel(); renderSteps(); }
+
+    document.getElementById('btn-infer').onclick = ()=>{
+      mode='infer';
+      document.getElementById('btn-infer').classList.add('active');
+      document.getElementById('btn-train').classList.remove('active');
+      renderAll();
+    };
+    document.getElementById('btn-train').onclick = ()=>{
+      mode='train';
+      document.getElementById('btn-train').classList.add('active');
+      document.getElementById('btn-infer').classList.remove('active');
+      renderAll();
+    };
+    document.getElementById('btn-play').onclick = (e)=>{
+      if (timer){ clearInterval(timer); timer=null; e.target.textContent='▶ 逐步演示'; e.target.classList.remove('active'); return; }
+      e.target.textContent='⏸ 停止演示'; e.target.classList.add('active');
+      timer = setInterval(()=>{
+        activeStepIdx = (activeStepIdx + 1) % CFG.steps.length;
+        selectedId = CFG.steps[activeStepIdx].nodes[0];
+        renderAll();
+      }, 2400);
+    };
+
+    renderAll();
+  }
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', mount);
+  else mount();
+})();
+</script>
+<!-- FEISHU_IFRAME_ARCH_WIDGET_END -->
+
 </body>
 </html>
