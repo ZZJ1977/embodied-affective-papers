@@ -449,7 +449,6 @@
         <span>06_MIBURI · CVPR 2026</span>
       </div>
       <div class="nav-links">
-        <a href="#four-points">组会四要点</a>
         <a href="#architecture">交互架构图</a>
         <a href="#experiments">定量与消融图表</a>
         <a href="#reproduction">开源与实机复现</a>
@@ -498,64 +497,9 @@
       </div>
     </section>
 
-    <!-- 2x2 Four Points -->
-    <div class="sec-head" id="four-points">
-      <h2>一、组会汇报四要点（飞书速览版）</h2>
-      <span class="sec-sub">2×2 平衡卡片 · 严格对应痛点与证据</span>
-    </div>
-    <section class="grid-2x2">
-      <div class="point-card">
-        <div class="point-head">
-          <span class="num-badge">01 动机</span>
-          <span class="point-title">表现力 vs 因果性 vs 实时性三难</span>
-        </div>
-        <ul class="point-list">
-          <li><strong>传统 ECA 僵硬</strong>：规则驱动或早期自回归模型动作多样性低、人工轮次切换生硬。</li>
-          <li><strong>现代生成模型离线非因果</strong>：EMAGE、GestureLSM、MambaTalk 均依赖未来语音与真实种子姿态序列，无法与在线语音并行。</li>
-          <li><strong>级联管线延迟高</strong>：传统 <span class="kw">ASR → LLM → TTS → wav2vec → 手势</span> 多阶段串行导致高延迟与语义割裂。</li>
-        </ul>
-      </div>
-
-      <div class="point-card">
-        <div class="point-head">
-          <span class="num-badge">02 架构</span>
-          <span class="point-title">直连 Moshi Token 流 + 二维因果生成</span>
-        </div>
-        <ul class="point-list">
-          <li><strong>冻结底座</strong>：复用开源全双工 <strong>Moshi 7B</strong> 的内部 12.5 Hz 对齐语音（8 码本）+ 文本（1 流）token。</li>
-          <li><strong>动作离散化</strong>：3 个独立因果 RVQ-VAE 将 25 FPS SMPL-X 动作以 <strong>2 帧/步（80 ms）</strong>编码为 <span class="kw">K=20</span> 级码本。</li>
-          <li><strong>两级因果生成</strong>：<span class="kw">GTemporalDepthModel3</span> 先跨时间步再跨身体层级自回归预测，配合 KV-Cache、Top-p 与 CFG 实时解码。</li>
-        </ul>
-      </div>
-
-      <div class="point-card">
-        <div class="point-head">
-          <span class="num-badge">03 模块分工</span>
-          <span class="point-title">逐模块映射核心痛点</span>
-        </div>
-        <ul class="point-list">
-          <li><strong>直连 Moshi 内部特征</strong> → 消除 TTS/wav2vec 级联延迟并保留联合语义韵律。</li>
-          <li><strong>分部位因果 RVQ-VAE</strong>（上 8 / 下 8 / 面 4）→ 避免单级 VQ 丢手指细节，压缩时间窗至 80 ms。</li>
-          <li><strong>Temporal + Kinematic 二维分解</strong> → 避免 20× 上下文膨胀，下身 8 码本屏蔽语音交叉注意省算力。</li>
-          <li><strong>Gumbel-InfoNCE + VAD 头</strong> → 抑制 mean-pose 坍缩与倾听期“幻影手势”。</li>
-        </ul>
-      </div>
-
-      <div class="point-card">
-        <div class="point-head">
-          <span class="num-badge">04 证据与边界</span>
-          <span class="point-title">定量支撑有效，但存在明确短板</span>
-        </div>
-        <ul class="point-list">
-          <li><strong>核心支撑</strong>：23 人 FGD <span class="kw">0.480</span>（强行因果化基线恶化至 <span class="kw">2.792</span>）；二维分解提速 2.7×（<span class="kw">35 ms</span> vs <span class="kw">96 ms</span>）；感知胜过 EMAGE (<span class="kw">78.9%</span>) 与 GestureLSM (<span class="kw">60.8%</span>)。</li>
-          <li><strong>客观短板</strong>：单人无 seed FGD (<span class="kw">0.753</span>) 劣于 GestureLSM (<span class="kw">0.410</span>)；面部 Facial-MSE (<span class="kw">7.77</span>) 劣于 EMAGE (<span class="kw">4.60</span>)/MambaTalk (<span class="kw">4.12</span>)；距真人 GT 自然度 (<span class="kw">28.7%</span>) 仍有差距；未建模用户视觉动态。</li>
-        </ul>
-      </div>
-    </section>
-
     <!-- Interactive SVG Architecture -->
     <div class="sec-head" id="architecture">
-      <h2>二、交互式系统架构图（点击或悬停节点查看公式与源码实测）</h2>
+      <h2>一、交互式系统架构图（点击或悬停节点查看公式与源码实测）</h2>
       <span class="sec-sub">12.5 Hz 共享时钟 · 2 帧/步 (25 FPS) · 点击节点联动右侧详情</span>
     </div>
     <section class="arch-layout">
@@ -699,7 +643,7 @@ f_text   ∈ R^(T × 1 × 4096)  (1 路文本流)
 
     <!-- Quantitative Charts -->
     <div class="sec-head" id="experiments">
-      <h2>三、定量对比、延迟与消融可视化（坐标轴均从 0 起步，无截断）</h2>
+      <h2>二、定量对比、延迟与消融可视化（坐标轴均从 0 起步，无截断）</h2>
       <span class="sec-sub">全部数值严格摘自 CVPR 2026 原文 Table 2–8 &amp; Fig. 4</span>
     </div>
     <section class="panel">
@@ -794,7 +738,7 @@ f_text   ∈ R^(T × 1 × 4096)  (1 路文本流)
 
     <!-- Open Source & Reproduction Dashboard -->
     <div class="sec-head" id="reproduction">
-      <h2>四、开源工程产出 &amp; 实机复现可视化看板</h2>
+      <h2>三、开源工程产出 &amp; 实机复现可视化看板</h2>
       <span class="sec-sub">RTX 4090 (node54 GPU 1) 端到端实机跑通 + Apple M4 对比</span>
     </div>
     <section class="repro-grid">
@@ -1126,7 +1070,6 @@ FileNotFoundError: Upper-body idle motion slice not found: configs/tokens_idle_s
       { label: 'GestureLSM (+Face) ✗', val: 10.20 }
     ], { maxVal: 12.0, decimals: 1 });
   </script>
-
 <!-- FEISHU_IFRAME_ARCH_WIDGET_START -->
 <script>
 (function(){
@@ -1325,6 +1268,5 @@ FileNotFoundError: Upper-body idle motion slice not found: configs/tokens_idle_s
 })();
 </script>
 <!-- FEISHU_IFRAME_ARCH_WIDGET_END -->
-
 </body>
 </html>

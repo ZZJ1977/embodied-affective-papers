@@ -284,7 +284,6 @@
     <div class="topnav-inner">
       <div class="brand"><span class="brand-dot"></span>ELLSA 2 · 论文精读与复现看板</div>
       <div class="nav-links">
-        <a href="#four-points">组会四要点</a>
         <a href="#architecture">交互架构图</a>
         <a href="#benchmarks">定量对比图</a>
         <a href="#reproduction">开源与实测</a>
@@ -332,104 +331,10 @@
       </div>
     </header>
 
-    <!-- 2. Strict 2x2 Four Points -->
-    <section id="four-points">
-      <div class="sec-head">
-        <h2>一、组会汇报四要点（2×2 速览）</h2>
-        <span class="sec-sub">严格对应：研究动机 · 整体设计 · 模块分工 · 实验支撑与客观边界</span>
-      </div>
-      <div class="grid-2x2">
-        <div class="point-card">
-          <div class="point-head">
-            <span class="num-tag mono">01</span>
-            <span class="point-title">研究动机：针对什么痛点？</span>
-          </div>
-          <ul class="point-list">
-            <li><span class="kw">全双工语音与肢体/表情割裂</span>：Moshi、SALMONN-omni 只听说不动作；传统伴随手势模型仅看己方语音，<span class="kw">静默倾听期</span>缺少点头、微笑等听者反馈。</li>
-            <li><span class="kw">语义手势极度稀疏</span>：自然对话中无语义节律手势（beat）占主导，直接端到端训练会淹没具象语义动作（如张手表示“宽敞”）。</li>
-            <li><span class="kw">口型精度与评测失真</span>：统一面部编码易被上脸淹没口型；传统 BeatAlign 在 GENEA 基准上与人工适当性呈负相关（<span class="mono">ρ = -0.6786</span>）。</li>
-          </ul>
-        </div>
-
-        <div class="point-card">
-          <div class="point-head">
-            <span class="num-tag mono">02</span>
-            <span class="point-title">方法整体设计：框架怎么搭？</span>
-          </div>
-          <ul class="point-list">
-            <li>以 <span class="kw">SALMONN-omni</span>（Thinker-Talker，10.78B）为全双工底座，外接 <span class="kw">Qwen2.5-0.5B-Instruct</span> 因果分块自回归手势-表情生成器（~696M，当前已开源）。</li>
-            <li>每 <span class="kw">0.8 s</span> 块内按严格因果序交错排布，单步共享隐状态并行预测 <span class="kw">18 路 RVQ 码本</span>（6上身+6双手+4非嘴+2嘴部），解码为 30 Hz SMPL-H + FLAME：</li>
-          </ul>
-          <div class="chunk-bar" title="0.8s 块内因果交错序列">
-            <div class="chunk-seg seg-g">[可选模板 ≤6]</div>
-            <div class="chunk-seg seg-s">说话流 10步 @12.5Hz</div>
-            <div class="chunk-seg seg-l">倾听流 10步 @12.5Hz</div>
-            <div class="chunk-seg seg-m">6步×18码 @7.5Hz</div>
-          </div>
-          <div style="font-size:12px;color:var(--muted);">
-            课程训练：独立生成器 3 阶段（ASR → 手势 → 联合）+ 完整模型 4 阶段（语音理解 → 双工对话 → 冻结语音对齐 → 全模态低学习率联合微调）。
-          </div>
-        </div>
-
-        <div class="point-card">
-          <div class="point-head">
-            <span class="num-tag mono">03</span>
-            <span class="point-title">每个模块解决什么问题？</span>
-          </div>
-          <table class="mini-tbl">
-            <thead><tr><th>核心模块</th><th>解决痛点</th><th>关键机制 / 参数</th></tr></thead>
-            <tbody>
-              <tr>
-                <td><strong>冻结 SPEAR + 残差融合</strong></td>
-                <td>联合微调崩坏声学对齐；静默无反应</td>
-                <td><span class="mono">γ_L*=0.1, γ_S*=0.25</span>；<code>&lt;silence&gt;</code> 切 Null</td>
-              </tr>
-              <tr>
-                <td><strong>SVD 4+2 FLAME RVQ</strong></td>
-                <td>口型细节被上脸表情淹没</td>
-                <td>51 嘴顶点 SVD 8D 正交基 (<span class="mono">99.68%</span> 能量)</td>
-              </tr>
-              <tr>
-                <td><strong>语义调用头 + 模板引导</strong></td>
-                <td>语义手势稀疏；检索延迟；口型串扰</td>
-                <td>L16/20/24 (<span class="mono">τ=0.706</span>)；Thinker 文本前瞻；仅注体/手 12 码</td>
-              </tr>
-              <tr>
-                <td><strong>81 人筛选 + 对比 A + MLLM</strong></td>
-                <td>静态说话人噪声；评测失真</td>
-                <td>3,401→81 人 (1,318 录)；跨会话负样本对齐 <span class="mono">A</span></td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-
-        <div class="point-card">
-          <div class="point-head">
-            <span class="num-tag mono">04</span>
-            <span class="point-title">实验结果如何支撑创新点与客观边界</span>
-          </div>
-          <div class="split-box">
-            <div class="box-ok">
-              <div class="box-title" style="color:var(--ok);">✓ 精确指标支撑</div>
-              <div>• 联合优化：TriviaQA S2S <span class="mono">63.6%</span> (+7.6)，Human D <span class="mono">3.007→3.201</span>，LVE <span class="mono">8.82→8.77mm</span></div>
-              <div>• 语义引导：Human S <span class="mono">2.014→2.711</span> (+0.697)，MLLM S <span class="mono">0.347→0.495</span></div>
-              <div>• 消融显著：81 人筛选 MLLM D <span class="mono">0.080→0.332</span>；4+2 降 LVE <span class="mono">0.675mm</span></div>
-            </div>
-            <div class="box-warn">
-              <div class="box-title" style="color:var(--warn);">⚠ 客观短板与边界</div>
-              <div>• AlpacaEval TT 略降（<span class="mono">87.9%</span> vs <span class="mono">92.0%</span>）；引导后 Human D 略回落（<span class="mono">3.090</span>）</div>
-              <div>• MLLM 样本级相关仅 <span class="mono">0.397 / 0.558</span>（仅适合系统级初筛）</div>
-              <div>• 无视觉感知；封闭词表触发；测试集非严格 speaker-disjoint</div>
-            </div>
-          </div>
-        </div>
-      </div>
-    </section>
-
     <!-- 3. Interactive SVG Architecture -->
     <section id="architecture">
       <div class="sec-head">
-        <h2>二、可交互系统架构与数据流图</h2>
+        <h2>一、可交互系统架构与数据流图</h2>
         <span class="sec-sub">点击或悬停任意模块，查看该模块解决的痛点、关键公式与实测规格</span>
       </div>
       <div class="arch-layout">
@@ -569,7 +474,7 @@
     <!-- 4. Interactive Quantitative Charts -->
     <section id="benchmarks">
       <div class="sec-head">
-        <h2>三、交互式定量实验对比（零截断坐标轴）</h2>
+        <h2>二、交互式定量实验对比（零截断坐标轴）</h2>
         <span class="sec-sub">全部精确数值源自 arXiv:2610.21452 Table 1–4, 8, 10, 11 · 诚实标注正负增益</span>
       </div>
       <div class="panel-card">
@@ -662,7 +567,7 @@
     <!-- 5. Open-Source Audit & Local Verification Dashboard -->
     <section id="reproduction">
       <div class="sec-head">
-        <h2>四、开源工程产出审计 &amp; 本机实机验证看板</h2>
+        <h2>三、开源工程产出审计 &amp; 实机验证看板</h2>
         <span class="sec-sub">所有复现结果均基于真实执行日志，严禁伪造未运行的端到端权重推理</span>
       </div>
 
@@ -1166,7 +1071,6 @@ CUDA_VISIBLE_DEVICES=6 WORK_ROOT=/mnt/nas2/hts/abc/07_ELLSA2 CACHE_ROOT=/tmp/ell
   });
 })();
 </script>
-
 <!-- FEISHU_IFRAME_ARCH_WIDGET_START -->
 <script>
 (function(){
@@ -1365,6 +1269,5 @@ CUDA_VISIBLE_DEVICES=6 WORK_ROOT=/mnt/nas2/hts/abc/07_ELLSA2 CACHE_ROOT=/tmp/ell
 })();
 </script>
 <!-- FEISHU_IFRAME_ARCH_WIDGET_END -->
-
 </body>
 </html>

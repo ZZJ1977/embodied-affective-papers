@@ -574,7 +574,6 @@
   <div class="topbar-inner">
     <a class="brand" href="#top"><span class="brand-dot"></span>Ex-Omni · 组会精读与复现看板</a>
     <div class="nav-links">
-      <a href="#four-points">四要点</a>
       <a href="#architecture">交互架构图</a>
       <a href="#experiments">定量图表</a>
       <a href="#reproduction">开源与实测</a>
@@ -624,67 +623,10 @@
     </div>
   </div>
 
-  <!-- 1. FOUR POINTS (STRICT 2x2) -->
-  <section id="four-points">
-    <div class="sec-head">
-      <h2><span class="sec-num">01</span>组会汇报四要点（飞书速览版）</h2>
-      <span class="sec-desc">严格 2×2 平衡卡片 · 客观呈现动机、架构、模块分工与边界</span>
-    </div>
-    <div class="grid-2x2">
-      <div class="point-card">
-        <div class="point-head">
-          <span class="point-badge">01 动机</span>
-          <span class="point-title">针对什么核心痛点？</span>
-        </div>
-        <ul class="point-list">
-          <li><span class="kw">OLLM 缺乏原生 3D 面部输出</span>：现有全模态模型停留在文本/语音/图像，外挂 S2F 级联增加面部延迟并割裂语义表征。</li>
-          <li><span class="kw">稀疏语义 vs. 稠密时序失配</span>：LLM 隐状态为 Token 级稀疏语义，直接回归 30 fps 平滑口型轨迹属于病态映射、难以稳定收敛。</li>
-          <li><span class="kw">开放域 3D 动捕数据稀缺</span>：高质量配对语音-动捕数据仅数千条，无法支撑开放域对话微调。</li>
-        </ul>
-      </div>
-
-      <div class="point-card">
-        <div class="point-head">
-          <span class="point-badge">02 架构</span>
-          <span class="point-title">方法整体如何搭建？</span>
-        </div>
-        <ul class="point-list">
-          <li><span class="kw">两阶段解耦范式</span>：<code>Qwen3-8B</code> 专注高层语义推理，不直接回归高频 Blendshape。</li>
-          <li><span class="kw">离散语音单元作时间脚手架</span>：<code>Qwen3-0.6B</code> 自回归生成 12.5 Hz 语音单元（经冻结 <code>GLM-4-Voice</code> 解码 22.05 kHz 语音），显式锚定发音时长。</li>
-          <li><span class="kw">并行非自回归面部解码</span>：语音单元插值到 30 fps 作 Query，经 <code>TQGF</code> 注入语音生成器隐状态，并行输出 ARKit-52 系数。</li>
-        </ul>
-      </div>
-
-      <div class="point-card">
-        <div class="point-head">
-          <span class="point-badge">03 模块分工</span>
-          <span class="point-title">每个模块解决什么问题？</span>
-        </div>
-        <ul class="point-list">
-          <li><span class="kw">Whisper-Large-V3 + MLP</span>：冻结声学编码 + <code>k=5</code> 下采样投影，对齐语音输入至 LLM 空间。</li>
-          <li><span class="kw">TQGF 门控交叉注意力</span>：目标序列作 Query 主导时间结构，Sigmoid 门控按需注入上游语义，避免特征拼接干扰。</li>
-          <li><span class="kw">协同监督语音生成器 + InstructS2SF-1200K</span>：下游面部梯度反传塑造面部感知隐状态；1.2M Audio2Face-3D 弱监督语料解决数据规模瓶颈。</li>
-        </ul>
-      </div>
-
-      <div class="point-card">
-        <div class="point-head">
-          <span class="point-badge">04 实验支撑</span>
-          <span class="point-title">数据如何验证创新点与客观边界？</span>
-        </div>
-        <ul class="point-list">
-          <li><span class="kw">原生同步逼近教师</span>：CommonEval 受控 S2F Sync-C <strong class="mono">5.363</strong>（偏好 <strong class="mono">41.8%</strong>），显著胜过 EmoTalk/UniTalker，接近教师 <strong class="mono">5.699</strong>。</li>
-          <li><span class="kw">TQGF 消融显著</span>：去掉 TQGF 改直接拼接，Sync-C 暴跌 <strong class="mono">-1.342</strong>，UTMOS 降 <strong class="mono">-0.387</strong>。</li>
-          <li><span class="kw">客观短板</span>：整链路 H20 RTF <strong class="mono">2.158 &gt; 1</strong>；QA 表情偏中性；二阶加速度 <strong class="mono">Acc-L2=0.1317</strong> 为教师 3 倍以上。</li>
-        </ul>
-      </div>
-    </div>
-  </section>
-
-  <!-- 2. INTERACTIVE SVG ARCHITECTURE -->
+  <!-- 1. INTERACTIVE SVG ARCHITECTURE -->
   <section id="architecture">
     <div class="sec-head">
-      <h2><span class="sec-num">02</span>可交互系统架构与数据流图（点击任意模块查看源码与公式）</h2>
+      <h2><span class="sec-num">01</span>可交互系统架构与数据流图（点击任意模块查看源码与公式）</h2>
       <span class="sec-desc">核对官方仓库源码 · 标明时钟帧率、张量维度与三阶段冻结状态</span>
     </div>
     <div class="arch-wrapper">
@@ -851,10 +793,10 @@ p(t_{i+1} | t_{1:i}, X) = Softmax(W_o h_i)
     </div>
   </section>
 
-  <!-- 3. INTERACTIVE QUANTITATIVE CHARTS -->
+  <!-- 2. INTERACTIVE QUANTITATIVE CHARTS -->
   <section id="experiments">
     <div class="sec-head">
-      <h2><span class="sec-num">03</span>交互式定量实验与消融图表（全量零基线坐标，精确复述论文）</h2>
+      <h2><span class="sec-num">02</span>交互式定量实验与消融图表（全量零基线坐标，精确复述论文）</h2>
       <span class="sec-desc">所有条形图严格从 0 起算不截断坐标轴 · 同步呈现优势与短板</span>
     </div>
     <div class="panel-box">
@@ -1015,10 +957,10 @@ p(t_{i+1} | t_{1:i}, X) = Softmax(W_o h_i)
     </div>
   </section>
 
-  <!-- 4. OPEN-SOURCE OUTPUT & REPRODUCTION DASHBOARD -->
+  <!-- 3. OPEN-SOURCE OUTPUT & REPRODUCTION DASHBOARD -->
   <section id="reproduction">
     <div class="sec-head">
-      <h2><span class="sec-num">04</span>开源工程产出矩阵 &amp; 实机复现状态看板</h2>
+      <h2><span class="sec-num">03</span>开源工程产出矩阵 &amp; 实机复现状态看板</h2>
       <span class="sec-desc">严格区分“已验证事实”与“硬性阻塞” · 绝不伪造推理结果</span>
     </div>
     <div class="panel-box">
@@ -1135,10 +1077,10 @@ Python: 3.10.20 | PyTorch: 2.7.0 | CUDA: False | MPS: True
     </div>
   </section>
 
-  <!-- 5. CRITIQUE & LIMITATIONS (2x2) -->
+  <!-- 4. CRITIQUE & LIMITATIONS (2x2) -->
   <section id="critique">
     <div class="sec-head">
-      <h2><span class="sec-num">05</span>批判性分析与局限性边界</h2>
+      <h2><span class="sec-num">04</span>批判性分析与局限性边界</h2>
       <span class="sec-desc">审稿视角 · 结合论文自述局限与源码核验发现</span>
     </div>
     <div class="grid-2x2">
@@ -1378,7 +1320,6 @@ Python: 3.10.20 | PyTorch: 2.7.0 | CUDA: False | MPS: True
     { label: 'Ex-Omni (L_vel=0)', val: 0.1317, color: '#dc2626', bold: true }
   ], 0.15, '', 4);
 </script>
-
 <!-- FEISHU_IFRAME_ARCH_WIDGET_START -->
 <script>
 (function(){
@@ -1577,6 +1518,5 @@ Python: 3.10.20 | PyTorch: 2.7.0 | CUDA: False | MPS: True
 })();
 </script>
 <!-- FEISHU_IFRAME_ARCH_WIDGET_END -->
-
 </body>
 </html>

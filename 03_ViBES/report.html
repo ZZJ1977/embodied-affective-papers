@@ -317,10 +317,10 @@
   <div class="topbar-inner">
     <a class="brand" href="#top"><span class="brand-dot"></span><span>03 · ViBES (CVPR 2026)</span></a>
     <div class="nav-links">
-      <a href="#four-points">组会四要点</a>
       <a href="#architecture">交互架构图</a>
       <a href="#benchmarks">定量对比图表</a>
       <a href="#mechanism">SLB-Attn &amp; RoPE</a>
+      <a href="#gpu-real">RTX 4090 实测</a>
       <a href="#repro">开源与复现看板</a>
       <button class="theme-btn" id="themeToggle" type="button">🌙 暗色模式</button>
     </div>
@@ -369,53 +369,10 @@
     </div>
   </div>
 
-  <!-- 2x2 Balanced Four Points -->
-  <section id="four-points">
-    <div class="sec-head">
-      <h2>组会汇报四要点（飞书速览）</h2>
-      <span class="sec-sub">严格 2×2 平衡结构 · 聚焦动机、框架、模块分工与实验边界</span>
-    </div>
-    <div class="grid-2x2">
-      <div class="fp-card">
-        <div class="fp-head"><span class="fp-num">01 动机</span><span class="fp-title">针对什么核心痛点？</span></div>
-        <ul class="fp-list">
-          <li><strong>脑体割裂</strong>：Speech LLM 懂对话但无身体；Co-speech Gesture 与 T2M 仅做被动翻译，缺乏“何时动、做什么”的自主决策。</li>
-          <li><strong>级联失配与微调遗忘</strong>：音频（12.5 Hz）与动作（20/30 fps）帧率失配；直接微调 LLM（如 SOLAMI）会导致原有对话相关性与角色一致性大幅退化。</li>
-          <li><strong>三模态数据稀缺</strong>：现有库多为双模态对齐，缺少大规模时间同步的音频–文本–3D 面部/全身对话语料。</li>
-        </ul>
-      </div>
-      <div class="fp-card">
-        <div class="fp-head"><span class="fp-num">02 整体设计</span><span class="fp-title">框架如何搭建？</span></div>
-        <ul class="fp-list">
-          <li><strong>25 fps 统一主时钟</strong>：文本（Tiktoken）、语音（12.5 Hz）、FLAME 面部（25 fps）与 SMPL-X 身体（6.25 fps）全部离散化为交错 token 流。</li>
-          <li><strong>MoME 侧车架构</strong>：完全冻结 <strong>GLM-4-Voice-9B</strong> 为 Expert-0（40 层 d=4096），旁路挂载轻量化 Expert-1（40 层 d=512，~430M）。</li>
-          <li><strong>数据与评测配套</strong>：构建 ~1,000h <strong>Converse3D</strong>（YouTube 重建 + 既有库整合 + 受控合成）及混合指令/闲聊基准 <strong>Converse3D Q2M</strong>。</li>
-        </ul>
-      </div>
-      <div class="fp-card">
-        <div class="fp-head"><span class="fp-num">03 模块分工</span><span class="fp-title">每个模块解决什么问题？</span></div>
-        <ul class="fp-list">
-          <li><strong>MoME 硬路由 + 冻结 Expert-0</strong>：按模态确定性分流，100% 逐比特保留原语音对话智力，仅需保存 ~0.86 GB 动作侧车。</li>
-          <li><strong>SLB-Attn 因果隔离掩码</strong>：Expert-0 严格只看历史 TS（零动作污染）；Expert-1 因果读取历史 TS 与历史 Motion。</li>
-          <li><strong>Multi-modal Fractional RoPE</strong>：TS 保持整数锚点，动作按物理时间戳线性插值，防止高频动作插入拉偏冻结 LLM 位置分布。</li>
-          <li><strong>Converse3D AMASS 对话化</strong>：包装动作描述为第一人称具身问答，打通显式动作指令与开放闲聊手势。</li>
-        </ul>
-      </div>
-      <div class="fp-card">
-        <div class="fp-head"><span class="fp-num">04 实验支撑</span><span class="fp-title">指标是否有效 &amp; 客观边界？</span></div>
-        <ul class="fp-list">
-          <li><strong>混合指令有效</strong>：Q2M 上 <code>R1-Motion=0.308 / FID=93.9</code>（Co-speech 基线 R1-Motion 仅 <code>0.025</code>、FID &gt; 370）；SynMSI 语音保真 <code>4.584 / 4.376</code> 逼近 GT。</li>
-          <li><strong>下游泛化稳健</strong>：TFHP <code>LVE=10.87 / FDD=6.05</code>（0.5B 蒸馏版达 <code>10.15 / 7.51</code>）；BEATv2 <code>FGD=5.257 / BC=8.103</code>。</li>
-          <li><strong>客观短板</strong>：arXiv 版缺消融表；开源拆分 Face/Body 双 9B 模型顺序推理；L40S 单问耗时约 <strong>37 s</strong>（远非实时）；BEAT2 多样性低于 LoM。</li>
-        </ul>
-      </div>
-    </div>
-  </section>
-
   <!-- Interactive SVG Architecture -->
   <section id="architecture">
     <div class="sec-head">
-      <h2>交互式系统架构图（MoME + SLB-Attn + Fractional RoPE）</h2>
+      <h2>一、交互式系统架构图（MoME + SLB-Attn + Fractional RoPE）</h2>
       <span class="sec-sub">点击或悬停下方任意模块节点，查看对应痛点、公式机制与源码行号</span>
     </div>
     <div class="panel">
@@ -535,7 +492,7 @@
   <!-- Interactive Quantitative Charts -->
   <section id="benchmarks">
     <div class="sec-head">
-      <h2>交互式定量实验对比（零基线坐标轴 · 精确论文数值）</h2>
+      <h2>二、交互式定量实验对比（零基线坐标轴 · 精确论文数值）</h2>
       <span class="sec-sub">切换标签页查看 4 大基准；所有条形图均从 0 起点按精确比例绘制，负结果如实标出</span>
     </div>
     <div class="panel">
@@ -605,7 +562,7 @@
   <!-- Interactive SLB-Attn Mask & Fractional RoPE -->
   <section id="mechanism">
     <div class="sec-head">
-      <h2>核心机制可视化：SLB-Attn 掩码矩阵 &amp; Fractional RoPE</h2>
+      <h2>三、核心机制可视化：SLB-Attn 掩码矩阵 &amp; Fractional RoPE</h2>
       <span class="sec-sub">点击左侧掩码矩阵任意一行，交互检查 Expert-0 与 Expert-1 的精确可见域</span>
     </div>
     <div class="grid-2">
@@ -673,7 +630,7 @@
   <!-- Real RTX 4090 End-to-End Inference Results -->
   <section id="gpu-real">
     <div class="sec-head">
-      <h2>RTX 4090（<code>thu-node54-hts2</code>, GPU 0）官方预训练权重端到端实测结果</h2>
+      <h2>四、RTX 4090（<code>thu-node54-hts2</code>, GPU 0）官方预训练权重端到端实测结果</h2>
       <span class="sec-sub">PyTorch 2.8.0+cu128 · 全部图像已 base64 内嵌离线可用 · 音频与 3D GIF 存于 <code>gpu_results/</code></span>
     </div>
     <div class="panel">
@@ -731,7 +688,7 @@
   <!-- Open-Source Assets & Reproduction Dashboard -->
   <section id="repro">
     <div class="sec-head">
-      <h2>开源工程产出 &amp; 实机复现可视化看板</h2>
+      <h2>五、开源工程产出 &amp; 实机复现可视化看板</h2>
       <span class="sec-sub">严格区分已验证事实与硬件/磁盘阻塞 · 绝不伪造 GPU 推理结果</span>
     </div>
     <div class="grid-2">
@@ -1070,7 +1027,6 @@ ERROR &lt;urlopen error _ssl.c:1015: The handshake operation timed out&gt;</pre>
   });
 })();
 </script>
-
 <!-- FEISHU_IFRAME_ARCH_WIDGET_START -->
 <script>
 (function(){
@@ -1269,6 +1225,5 @@ ERROR &lt;urlopen error _ssl.c:1015: The handshake operation timed out&gt;</pre>
 })();
 </script>
 <!-- FEISHU_IFRAME_ARCH_WIDGET_END -->
-
 </body>
 </html>

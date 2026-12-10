@@ -242,47 +242,6 @@
     }
     .sec-note { font-size: 12px; color: var(--muted); }
 
-    /* Strict 2x2 Grid */
-    .grid-2x2 {
-      display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 14px;
-    }
-    .point-card {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      padding: 16px 18px;
-    }
-    .point-head {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      margin-bottom: 10px;
-    }
-    .num-badge {
-      font-family: var(--mono);
-      font-size: 11px;
-      font-weight: 700;
-      padding: 2px 7px;
-      border-radius: 4px;
-      background: var(--primary-soft);
-      color: var(--primary);
-    }
-    .point-title { font-weight: 700; font-size: 14px; }
-    .point-list { margin: 0; padding-left: 16px; }
-    .point-list li { margin-bottom: 5px; font-size: 13px; }
-    .kw {
-      display: inline-block;
-      font-family: var(--mono);
-      font-size: 11.5px;
-      background: var(--surface-2);
-      border: 1px solid var(--border);
-      padding: 0 5px;
-      border-radius: 4px;
-      font-weight: 600;
-    }
-
     /* Interactive Architecture */
     .arch-wrap {
       display: grid;
@@ -600,7 +559,7 @@
 
     @media (max-width: 900px) {
       .kpi-grid, .status-matrix { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-      .grid-2x2, .arch-wrap, .chart-grid, .poc-grid { grid-template-columns: 1fr; }
+      .arch-wrap, .chart-grid, .poc-grid { grid-template-columns: 1fr; }
     }
     @media (max-width: 560px) {
       .kpi-grid, .status-matrix { grid-template-columns: 1fr; }
@@ -617,7 +576,6 @@
         <span>Moshi-Face · 精读与复现看板</span>
       </div>
       <div class="nav-links">
-        <a href="#four-points">组会四要点</a>
         <a href="#arch">交互架构图</a>
         <a href="#benchmarks">定量图表</a>
         <a href="#repro">开源与实机验证</a>
@@ -667,53 +625,10 @@
       </div>
     </section>
 
-    <!-- 2x2 Balanced Four Points -->
-    <section class="section" id="four-points">
-      <div class="sec-head">
-        <h2>一、组会汇报四要点（飞书速览）</h2>
-        <span class="sec-note">严格 2×2 平衡排版 · 区分已验证事实与客观边界</span>
-      </div>
-      <div class="grid-2x2">
-        <div class="point-card">
-          <div class="point-head"><span class="num-badge">01</span><span class="point-title">研究动机：针对什么痛点？</span></div>
-          <ul class="point-list">
-            <li><strong>轮次式多模态对话</strong>（UniTalker / Let's Go Real Talk）可生成表情，但强制“你一言我一语”，无法建模实时插话、重叠语音与听者同步反馈。</li>
-            <li><strong>全双工语音模型</strong>（Moshi / Freeze-Omni）具备低延迟双工能力，却完全缺失唇动、面部表情与头部姿态。</li>
-            <li><strong>目标</strong>：在 7B 全双工语音架构内原生集成 <span class="kw">3D FLAME</span> 面部理解与同步生成。</li>
-          </ul>
-        </div>
-        <div class="point-card">
-          <div class="point-head"><span class="num-badge">02</span><span class="point-title">方法整体设计：框架怎么搭？</span></div>
-          <ul class="point-list">
-            <li><strong>底座</strong>：冻结/微调开源 7B 全双工 <span class="kw">kyutai/moshiko-pytorch-bf16</span>，统一工作在 <span class="kw">12.5 Hz (80ms)</span>。</li>
-            <li><strong>Stage 1</strong>：70h VHAP 3D 网格训练 VQ-VAE Face Codec（25 fps → 12.5 Hz, <span class="kw">N=8, K=256, C=128</span>），再离线编码全量 180h 数据。</li>
-            <li><strong>Stage 2</strong>：追加双方视觉流（<span class="kw">2N=16 进 / N=8 出</span>，相对文本延迟 1 步），后接非因果 Face Transformer，分 Step 1 (500步) → Step 2 (1200步) 训练。</li>
-          </ul>
-        </div>
-        <div class="point-card">
-          <div class="point-head"><span class="num-badge">03</span><span class="point-title">每个模块解决什么问题？</span></div>
-          <ul class="point-list">
-            <li><strong>Face Codec</strong>：将 5,143×3 维 @ 25 fps 连续网格压缩为 12.5 Hz 离散流，解决维度过高与音画帧率失配。</li>
-            <li><strong>1 步延迟流排布</strong>：复用 Inner Monologue，生成 <span class="kw">f<sub>i</sub></span> 时已获得 <span class="kw">t<sub>i+1</sub></span> 与 <span class="kw">a<sub>i</sub><sup>1:M</sup></span>，提供语义+声学双先验。</li>
-            <li><strong>非因果 Face Transformer</strong>：帧内 <span class="kw">N=8</span> 并行预测，消除类似 Depth Transformer 的串行延迟；叠加 <span class="kw">t-1</span> 嵌入维持帧间连贯。</li>
-            <li><strong>两步训练</strong>：Step 1 冻结 RQ 防破坏 7B 语义；Step 2 极小 lr (<span class="kw">2e-6/4e-6/1e-5</span>) 联合对齐双模态。</li>
-          </ul>
-        </div>
-        <div class="point-card">
-          <div class="point-head"><span class="num-badge">04</span><span class="point-title">实验结果如何支撑创新点（含客观短板）</span></div>
-          <ul class="point-list">
-            <li><strong>有效支撑</strong>：TF LSE-D <span class="kw">8.76</span> 逼近重构上界 <span class="kw">8.53</span>；LLMAJ Overall <span class="kw">3.76</span>（Coh <span class="kw">3.79</span>、Nat <span class="kw">4.52</span> 均高于原版 Moshi），消融证实 Step 1/2 均关键。</li>
-            <li><strong>短板 1（Free-run 退化）</strong>：自对话 LSE-D 升至 <span class="kw">11.0</span>（随机 <span class="kw">11.8</span>），且去掉 t-1 输入反而为 <span class="kw">10.1</span>。</li>
-            <li><strong>短板 2（声学与流式缺口）</strong>：UTMOS 从 <span class="kw">3.08</span> 暴跌至 <span class="kw">1.75</span>；Face Codec 仍<strong>非因果</strong>；全文缺实测延迟、人工评测及“Moshi+Audio2Face 级联基线”。</li>
-          </ul>
-        </div>
-      </div>
-    </section>
-
     <!-- Interactive SVG Architecture -->
     <section class="section" id="arch">
       <div class="sec-head">
-        <h2>二、交互式系统架构与 12.5 Hz 双工数据流</h2>
+        <h2>一、交互式系统架构与 12.5 Hz 双工数据流</h2>
         <span class="sec-note">点击或悬停任意模块节点，右侧联动查看公式、超参数与实测细节</span>
       </div>
       <div class="arch-wrap">
@@ -812,7 +727,7 @@
     <!-- Interactive Quantitative Charts -->
     <section class="section" id="benchmarks">
       <div class="sec-head">
-        <h2>三、交互式定量实验对比（零截断坐标轴 · 论文精确数值）</h2>
+        <h2>二、交互式定量实验对比（零截断坐标轴 · 论文精确数值）</h2>
         <span class="sec-note">全部数据源自论文 Table 1 &amp; Table 2 及本机 M4 MPS 实测</span>
       </div>
       <div class="panel">
@@ -943,7 +858,7 @@
     <!-- Open-source & Reproduction Dashboard -->
     <section class="section" id="repro">
       <div class="sec-head">
-        <h2>四、开源工程产出矩阵 &amp; 实机复现验证看板</h2>
+        <h2>三、开源工程产出矩阵 &amp; 实机复现验证看板</h2>
         <span class="sec-note">严格不伪造结果 · 区分官方产出与非官方概念验证</span>
       </div>
       <div class="panel">
@@ -1253,7 +1168,6 @@ MPS avail: True | Selected device: mps
       });
     });
   </script>
-
 <!-- FEISHU_IFRAME_ARCH_WIDGET_START -->
 <script>
 (function(){
@@ -1452,6 +1366,5 @@ MPS avail: True | Selected device: mps
 })();
 </script>
 <!-- FEISHU_IFRAME_ARCH_WIDGET_END -->
-
 </body>
 </html>

@@ -445,7 +445,6 @@
         <span>JAVIS · arXiv:2610.22499</span>
       </div>
       <nav class="nav">
-        <a href="#summary">组会四要点</a>
         <a href="#arch">交互架构</a>
         <a href="#charts">定量图表</a>
         <a href="#repro">开源与实测</a>
@@ -493,53 +492,10 @@
       </div>
     </div>
 
-    <!-- 2x2 Summary -->
-    <section id="summary">
-      <div class="sec-head">
-        <h2>一、组会汇报四要点（飞书速览版）</h2>
-        <span class="sec-sub">严格 2×2 结构 · 结论与客观边界并列</span>
-      </div>
-      <div class="grid-2x2">
-        <div class="pt-card">
-          <div class="pt-head"><span class="pt-num">01</span><span class="pt-title">研究动机：针对什么痛点？</span></div>
-          <ul class="pt-list">
-            <li><strong>级联管线信息瓶颈</strong>：文本或语音对话 + 外部人脸驱动（如 FAC+FLOAT/InfiniteTalk）丢失上游对话语境与情感，且串行等待导致时延累加与同步退化。</li>
-            <li><strong>视频隐空间扩散过慢</strong>：端到端视频扩散（如 Ex-Omni-2D）首包延迟高达 <code>1210.7 s</code>、RTF <code>116.6</code>，无法实时流式交互。</li>
-            <li><strong>情感音视频对话数据稀缺</strong>：现有真实语料模糊/遮挡多、表情单调且缺乏“用户—AI 助理”范式。</li>
-          </ul>
-        </div>
-        <div class="pt-card">
-          <div class="pt-head"><span class="pt-num">02</span><span class="pt-title">整体设计：框架怎么搭的？</span></div>
-          <ul class="pt-list">
-            <li><strong>单表征双输出</strong>：冻结 5 Hz <strong>Fun-Audio-Chat-8B</strong>，仅用 LoRA 将 25 Hz SRH 改造为 <strong>JRH</strong>，每 0.2 s 输出统一表征 <code>H_t ∈ R^(5×1024)</code>。</li>
-            <li><strong>双流式渲染分支</strong>：语音走冻结 <strong>CosyVoice 3</strong> 因果解码（24 kHz）；面部走 8 层双向 DiT <strong>Motion Decoder</strong>（OT-CFM）生成 20 维 FLOAT 运动系数，经 FLOAT 渲染 512² 视频。</li>
-            <li><strong>两阶段训练</strong>：Stage 1 独白复述（940k）→ Stage 2 多轮对话适应（716k，含自建 334.13 h <strong>JAVIS-Syn</strong>）。</li>
-          </ul>
-        </div>
-        <div class="pt-card">
-          <div class="pt-head"><span class="pt-num">03</span><span class="pt-title">模块分工：每块解决什么问题？</span></div>
-          <ul class="pt-list">
-            <li><strong>冻结 LLM + LoRA JRH (r=16)</strong>：保住原语音语义能力，同时借 <code>L_speech + L_motion</code> 联合监督把对话语境注入 <code>H_t</code>。</li>
-            <li><strong>前瞻 H_(t+1) + 20-d OT-CFM</strong>：用 0.2 s 未来上下文解决协同发音滞后；固定 22-token 窗口实现 O(1) 单块推理（10 步 Euler+Sway+CFG-Zero*）。</li>
-            <li><strong>FastSRHMotion + GraphedCFM</strong>：静态 KV 缓存 + CUDA Graph 消除原生 28 层 SRH ~97% 的 CPU launch 开销（关掉后 RTF 0.44→1.13）。</li>
-            <li><strong>JAVIS-Syn (334.13 h)</strong>：提供清晰正面情感对话与助理样本，弥补真实视频模糊/遮挡短板。</li>
-          </ul>
-        </div>
-        <div class="pt-card">
-          <div class="pt-head"><span class="pt-num">04</span><span class="pt-title">实验支撑与客观边界</span></div>
-          <ul class="pt-list">
-            <li><strong>低时延成立</strong>：首包 <code>1.27 s</code> / RTF <code>0.541</code>，比 2 s 分块 FAC+FLOAT（2.09 s）快 39%，比 FAC+InfiniteTalk（252 s）快 ~198×。</li>
-            <li><strong>同步与表情优势</strong>：LSE-D <code>6.74</code> 最优；表情恰当性 MOS <code>3.76±0.16</code> 最高（但 AV Sync 与自然度同 InfiniteTalk 置信区间重叠）。</li>
-            <li><strong>关键边界</strong>：仅支持<strong>半双工</strong>；消融显示去掉未开源的 <strong>JAVIS-Syn</strong> 后 LSE-C 暴跌至 <code>6.71</code>、WER 升至 <code>1.21%</code>；流式需双卡 ~33 GB 显存。</li>
-          </ul>
-        </div>
-      </div>
-    </section>
-
     <!-- Interactive SVG Architecture -->
     <section id="arch">
       <div class="sec-head">
-        <h2>二、可交互系统架构与源码级数据流</h2>
+        <h2>一、可交互系统架构与源码级数据流</h2>
         <span class="sec-sub">点击或悬停任意模块查看「解决痛点 · 核心公式 · 源码参数」</span>
       </div>
       <div class="arch-wrap">
@@ -668,7 +624,7 @@
     <!-- Interactive Quantitative Charts -->
     <section id="charts">
       <div class="sec-head">
-        <h2>三、交互式定量、时延、主观与消融图表</h2>
+        <h2>二、交互式定量、时延、主观与消融图表</h2>
         <span class="sec-sub">全部图表零起点绘制（绝不截断坐标轴）· 精确核验自 arXiv:2610.22499 LaTeX 源码</span>
       </div>
 
@@ -741,7 +697,7 @@
         <!-- Open Source & Real RTX 4090 End-to-End Reproduction Showcase -->
     <section id="repro">
       <div class="sec-head">
-        <h2>四、开源工程审计与双 RTX 4090 端到端实机复现成果</h2>
+        <h2>三、开源工程审计与双 RTX 4090 端到端实机复现成果</h2>
         <span class="sec-sub">thu-node54-hts2 (2×RTX 4090, GPU 3 &amp; 4) 全链路真实产出 · /dev/shm 已彻底清理</span>
       </div>
 
@@ -1218,7 +1174,6 @@ function renderPktTimeline() {
 renderPktTimeline();
 
 </script>
-
 <!-- FEISHU_IFRAME_ARCH_WIDGET_START -->
 <script>
 (function(){
@@ -1417,6 +1372,5 @@ renderPktTimeline();
 })();
 </script>
 <!-- FEISHU_IFRAME_ARCH_WIDGET_END -->
-
 </body>
 </html>

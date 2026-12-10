@@ -520,7 +520,6 @@
         <span>01 · FacePlex 学术汇报看板</span>
       </div>
       <nav class="nav-links">
-        <a href="#four-points">组会四要点</a>
         <a href="#architecture">交互架构图</a>
         <a href="#experiments">定量图表</a>
         <a href="#repro">开源与 RTX 4090 实测</a>
@@ -572,63 +571,9 @@
       </div>
     </section>
 
-    <!-- Strict 2x2 Group Meeting Four Points -->
-    <div class="sec-head" id="four-points">
-      <h2>一、组会汇报四要点（飞书速览版）</h2>
-      <span class="sec-sub">严格 2×2 平衡排版 · 对应导师周六晚 7 点汇报四项核心问题</span>
-    </div>
-    <section class="grid-2x2">
-      <div class="point-card">
-        <div class="point-head">
-          <span class="num-badge mono">01</span>
-          <h3 class="point-title">研究动机：针对什么痛点？</h3>
-        </div>
-        <ul class="point-list">
-          <li><b>非全双工 / 离线高延迟</b>：音频驱动基线（ARTalk / DualTalk / UniLS）需等待整句语音，延迟达 <span class="mono">4.0–11.2 s</span>；Moshi-Face 因非因果人脸编解码器无法全因果流式输出。</li>
-          <li><b>缺乏前瞻构音</b>：人类唇颌动作通常早于发声 <span class="mono">100–300 ms</span>，纯因果流式模型只看历史难以提前协同构音。</li>
-          <li><b>非语言反应脱离语义</b>：现有双人模型仅区分说/听角色，缺乏“对话语义 → 点头/摇头/歪头 → 连续动作”的显式监督与自动路由。</li>
-        </ul>
-      </div>
-      <div class="point-card">
-        <div class="point-head">
-          <span class="num-badge mono">02</span>
-          <h3 class="point-title">方法整体设计：框架怎么搭？</h3>
-        </div>
-        <ul class="point-list">
-          <li><b>共享 80 ms 流式时间轴</b>：冻结 <b>PersonaPlex-7B + Mimi</b>（<span class="mono">12.5 Hz, 4096-D</span>）与 <b>Motion Generator</b>（<span class="mono">25 Hz</span> 双帧 <span class="mono">108-D FLAME</span>）步步对齐。</li>
-          <li><b>Batched Run-Ahead</b>：单次因果前向刷新未来 <span class="mono">k=3</span> 步（<span class="mono">+240 ms</span>）隐状态，保持已提交数字人音频 token 固定。</li>
-          <li><b>非对称 Rolling Flow Matching</b>：8 层 <span class="mono">d=512</span> Transformer 对头部–眼球与表情–下颌采用不同步长与调度。</li>
-          <li><b>语义路由 + 优化 3DGS</b>：<span class="mono">2 s</span> 因果路由器驱动风格 Crossfade 与相位计数，由融合算子加速后的 FlexAvatar 实时渲染。</li>
-        </ul>
-      </div>
-      <div class="point-card">
-        <div class="point-head">
-          <span class="num-badge mono">03</span>
-          <h3 class="point-title">每个模块解决什么问题？</h3>
-        </div>
-        <ul class="point-list">
-          <li><b>Batched Run-Ahead (ℬ<sub>ψ</sub>)</b>：解决“看未来”与 80 ms 预算冲突（4 次串行 <span class="mono">89.39 ms</span> → 1 次批量 <span class="mono">25.27 ms</span>）。</li>
-          <li><b>非对称去噪日程</b>：头部–眼球 (7D) 跨 4 步平滑去噪 <span class="mono">(2,2,2,2)</span>；表情–下颌 (101D) 末步一次性用最新未来窗去噪 <span class="mono">(0,0,0,4)</span>。</li>
-          <li><b>SemReact + Behavior Router</b>：18,075 条语料对齐反应语义；2 步防抖 + 4 步风格 Crossfade + 相位 <span class="mono">τ<sub>f</sub>∈[0,49]</span> 抑制抖动与重复起势。</li>
-          <li><b>QKPack / 权重折叠 / CUDA Graph</b>：无损将 FlexAvatar 单帧渲染从 <span class="mono">6.615 ms</span> 降至 <span class="mono">2.026 ms</span>（<span class="mono">3.27×</span>，PSNR <span class="mono">68.16 dB</span>）。</li>
-        </ul>
-      </div>
-      <div class="point-card">
-        <div class="point-head">
-          <span class="num-badge mono">04</span>
-          <h3 class="point-title">实验结果如何支撑创新点？（含客观边界）</h3>
-        </div>
-        <ul class="point-list">
-          <li><b>说话误差全面最优</b>：S-LVE <span class="mono best">7.162</span>、S-MHD <span class="mono best">1.674</span>、S-FDD <span class="mono best">22.839</span>；窗口从 <span class="mono">[-3,0]</span> 移至 <span class="mono">[0,+3]</span> 使 S-LVE 从 <span class="mono">8.869</span> 降至 <span class="mono">7.162</span>。</li>
-          <li><b>语义路由与人工感知</b>：已知反应区间 3 分类准确率 <span class="mono best">80.26%</span>（规则 <span class="mono">54.28%</span>）；31 人盲评 MOS <span class="mono best">3.303</span>、NVR <span class="mono best">3.303</span> 均居首。</li>
-          <li><b>客观边界（务必提示）</b>：① Table 1 实测使用了含未来真实用户音频的录制对话（App I.1 自承）；② <span class="mono">122.16 ms</span> 不含渲染；③ 加入 SemReact 使听者 L-FID 从 <span class="mono">0.759</span> 恶化至 <span class="mono warn-txt">1.407</span>；④ 官方代码与数据均未开源。</li>
-        </ul>
-      </div>
-    </section>
-
     <!-- Interactive SVG Architecture Diagram -->
     <div class="sec-head" id="architecture">
-      <h2>二、交互式系统架构与数据流图</h2>
+      <h2>一、交互式系统架构与数据流图</h2>
       <span class="sec-sub">点击或悬停任意模块节点，右侧实时联动查看公式、痛点映射与实测数据</span>
     </div>
     <section class="arch-wrap">
@@ -758,7 +703,7 @@
 
     <!-- Interactive Quantitative Charts -->
     <div class="sec-head" id="experiments">
-      <h2>三、定量实验、消融与时延可视化</h2>
+      <h2>二、定量实验、消融与时延可视化</h2>
       <span class="sec-sub">所有柱状图坐标轴严格从 0 起点绘制，杜绝视觉夸大；负结果与权衡均诚实标注</span>
     </div>
     <section class="panel">
@@ -883,7 +828,7 @@
 
     <!-- Open Source & RTX 4090 PoC Dashboard -->
     <div class="sec-head" id="repro">
-      <h2>四、开源工程产出审计 &amp; RTX 4090 非官方 PoC 实机看板</h2>
+      <h2>三、开源工程产出审计 &amp; RTX 4090 非官方 PoC 实机看板</h2>
       <span class="sec-sub">严格区分“官方开源现状（未开源）”与“本次独立非官方概念验证（PoC）”</span>
     </div>
     <section class="panel">
@@ -1231,7 +1176,6 @@ Environment: Linux-5.15.0-161-generic-x86_64 | Python 3.10.22 | PyTorch 2.8.0+cu
       { label: '+ Pre-casting (Final)', val: 2.026, hl: true, color: 'var(--ok)', text: '2.026 ms (3.27×)' }
     ], 7.2, '', true);
   </script>
-
 <!-- FEISHU_IFRAME_ARCH_WIDGET_START -->
 <script>
 (function(){
@@ -1430,6 +1374,5 @@ Environment: Linux-5.15.0-161-generic-x86_64 | Python 3.10.22 | PyTorch 2.8.0+cu
 })();
 </script>
 <!-- FEISHU_IFRAME_ARCH_WIDGET_END -->
-
 </body>
 </html>
